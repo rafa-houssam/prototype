@@ -1,0 +1,2313 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>كامبوس كور — منصة الرعاية الصحية للطلاب</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:'#f0f9ff',100:'#daf1fd',200:'#abe3fc',300:'#64cef9',
+              400:'#1db8f4',500:'#009be5',600:'#007ac4',700:'#005f9e',
+              800:'#004f82',900:'#00336b',950:'#001f47'
+            }
+          },
+          boxShadow: {
+            'glow-blue':'0 0 30px rgba(0,155,229,0.25)',
+            'glow-rose':'0 0 25px rgba(244,63,94,0.3)'
+          },
+          animation: {
+            'pulse-slow':'pulse 3s cubic-bezier(0.4,0,0.6,1) infinite',
+            'float':'float 3s ease-in-out infinite'
+          },
+          keyframes: {
+            float:{'0%,100%':{transform:'translateY(0)'},'50%':{transform:'translateY(-5px)'}}
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root { --brand:#009be5; --brand-light:#daf1fd; --sidebar-w:260px; --sidebar-w-col:72px; }
+    body { font-family:'Cairo',sans-serif; }
+    html[dir="ltr"] body { font-family:'Inter',sans-serif; }
+    html[dir="rtl"] body { font-family:'Cairo',sans-serif; }
+
+    /* RTL sidebar on RIGHT */
+    html[dir="rtl"] #sidebar-doctor,
+    html[dir="rtl"] #sidebar-pharmacist,
+    html[dir="rtl"] #sidebar-admin {
+      border-right:none !important;
+      border-left:1px solid rgb(226 232 240);
+      order:2;
+    }
+    html.dark[dir="rtl"] #sidebar-doctor,
+    html.dark[dir="rtl"] #sidebar-pharmacist,
+    html.dark[dir="rtl"] #sidebar-admin { border-left-color:rgb(30 41 59); }
+    html[dir="rtl"] #sidebar-doctor + main,
+    html[dir="rtl"] #sidebar-pharmacist + main,
+    html[dir="rtl"] #sidebar-admin + main { order:1; }
+    html[dir="rtl"] #toggle-doctor-icon,
+    html[dir="rtl"] #toggle-pharmacist-icon,
+    html[dir="rtl"] #toggle-admin-icon { transform:scaleX(-1); }
+    html[dir="rtl"] .rtl-flip,
+    html[dir="rtl"] [data-lucide="chevron-right"],
+    html[dir="rtl"] [data-lucide="arrow-right"],
+    html[dir="rtl"] [data-lucide="send"] { transform:scaleX(-1); }
+
+    .sidebar {
+      width:var(--sidebar-w); min-width:var(--sidebar-w);
+      transition:width .28s cubic-bezier(.4,0,.2,1),min-width .28s cubic-bezier(.4,0,.2,1);
+      overflow:hidden;
+    }
+    .sidebar.collapsed { width:var(--sidebar-w-col); min-width:var(--sidebar-w-col); }
+    .sidebar .label-text { transition:opacity .18s ease,max-width .28s ease; opacity:1; max-width:200px; white-space:nowrap; overflow:hidden; }
+    .sidebar.collapsed .label-text { opacity:0; max-width:0; }
+    .sidebar .collapse-hide { transition:opacity .18s ease; }
+    .sidebar.collapsed .collapse-hide { opacity:0; pointer-events:none; }
+    .sidebar.collapsed .nav-btn { justify-content:center; padding-left:0; padding-right:0; }
+    .sidebar.collapsed .nav-btn .badge-pill { display:none; }
+
+    .scrollbar::-webkit-scrollbar { width:5px; }
+    .scrollbar::-webkit-scrollbar-track { background:transparent; }
+    .scrollbar::-webkit-scrollbar-thumb { background:#334155; border-radius:4px; }
+
+    .phone-frame { width:400px; height:860px; flex-shrink:0; transition:transform .3s; margin:0 auto; }
+
+    @keyframes sos-flash { 0%,100%{background-color:rgba(190,18,60,.25)} 50%{background-color:rgba(190,18,60,.55)} }
+    .sos-flash { animation:sos-flash 1.2s infinite; }
+
+    .card-lift { transition:transform .18s ease,box-shadow .18s ease; }
+    .card-lift:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,155,229,.12); }
+
+    .wave-bar { transition:height .08s ease-in-out; }
+
+    /* Agenda styles */
+    .agenda-slot { transition:all .15s ease; }
+    .agenda-slot:hover { filter:brightness(1.05); transform:scale(1.02); }
+
+    /* Notification badge */
+    .notif-badge { animation:pulse 2s infinite; }
+
+    /* Card flip */
+    .card-flip-inner { transform-style:preserve-3d; transition:transform .6s; }
+    .card-flip:hover .card-flip-inner { transform:rotateY(180deg); }
+    .card-face { backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+    .card-back { transform:rotateY(180deg); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col select-none">
+
+<!-- TOP SHELL HEADER -->
+<header class="fixed top-0 inset-x-0 h-16 z-50 flex items-center justify-between px-6 gap-4
+               bg-white/95 dark:bg-slate-900/95 backdrop-blur-md
+               border-b border-slate-200 dark:border-slate-800 shadow-sm">
+  <div class="flex items-center gap-2 shrink-0">
+    <div class="h-9 w-9 rounded-xl bg-brand-500 flex items-center justify-center text-white font-black text-sm shadow-md shadow-brand-500/30">CC</div>
+    <span class="font-black text-slate-900 dark:text-white text-sm hidden sm:block">CampusCore</span>
+  </div>
+
+  <nav class="flex bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 gap-0.5">
+    <button onclick="switchRole('student')" id="btn-role-student"
+      class="role-btn active-role flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200">
+      <i data-lucide="smartphone" class="w-4 h-4"></i>
+      <span class="hidden sm:inline" data-i18n="student">طالب</span>
+    </button>
+    <button onclick="switchRole('doctor')" id="btn-role-doctor"
+      class="role-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">
+      <i data-lucide="stethoscope" class="w-4 h-4"></i>
+      <span class="hidden sm:inline" data-i18n="doctor">طبيب</span>
+    </button>
+    <button onclick="switchRole('pharmacist')" id="btn-role-pharmacist"
+      class="role-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">
+      <i data-lucide="pill" class="w-4 h-4"></i>
+      <span class="hidden sm:inline" data-i18n="pharmacist">صيدلي</span>
+    </button>
+    <button onclick="switchRole('admin')" id="btn-role-admin"
+      class="role-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">
+      <i data-lucide="shield-check" class="w-4 h-4"></i>
+      <span class="hidden sm:inline" data-i18n="admin">مشرف</span>
+    </button>
+  </nav>
+
+  <div class="flex items-center gap-2 shrink-0">
+    <div class="hidden xl:flex items-center gap-2 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 max-w-xs overflow-hidden">
+      <span class="flex h-2 w-2 relative shrink-0">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-75"></span>
+        <span class="relative inline-flex h-2 w-2 rounded-full bg-brand-500"></span>
+      </span>
+      <span class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate" id="shell-ticker">النظام يعمل.</span>
+    </div>
+    <select onchange="setLanguage(this.value)" dir="ltr" id="lang-select"
+      class="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-sm font-semibold px-2.5 py-1.5 text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer">
+      <option value="ar">AR 🇩🇿</option>
+      <option value="en">EN 🇬🇧</option>
+      <option value="fr">FR 🇫🇷</option>
+    </select>
+    <button onclick="toggleTheme()" id="btn-toggle-theme"
+      class="p-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+      <i data-lucide="sun" class="w-4 h-4"></i>
+    </button>
+  </div>
+</header>
+
+<div id="toast-container" class="fixed top-20 right-6 z-[100] flex flex-col gap-3 max-w-sm pointer-events-none"></div>
+<div id="system-broadcast-banner" class="hidden fixed bottom-0 inset-x-0 bg-brand-500 text-white text-sm font-bold text-center py-3 z-50 flex items-center justify-center gap-2.5 shadow-lg">
+  <i data-lucide="megaphone" class="w-4 h-4 animate-bounce"></i>
+  <span id="broadcast-message">إعلان صحي</span>
+  <button onclick="hideBroadcastBanner()" class="ml-4 bg-white/20 hover:bg-white/30 rounded-lg px-3 py-1 text-xs font-bold" data-i18n="dismiss">إغلاق</button>
+</div>
+
+<!-- SOS CONFIRMATION MODAL -->
+<div id="sos-confirm-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-rose-200 dark:border-rose-900">
+    <div class="bg-rose-600 p-5 text-white text-center">
+      <i data-lucide="alert-triangle" class="w-10 h-10 mx-auto mb-2 animate-bounce"></i>
+      <h2 class="text-lg font-black uppercase tracking-wide" data-i18n="sosConfirmTitle">تأكيد طوارئ</h2>
+      <p class="text-xs text-rose-200 mt-1" data-i18n="sosConfirmDesc">يرجى تعبئة البيانات التالية</p>
+    </div>
+    <div class="p-5 space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-black text-slate-400 uppercase tracking-wider block mb-1" data-i18n="firstName">الاسم</label>
+          <input id="sos-firstname" type="text" value="محمد" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-rose-500">
+        </div>
+        <div>
+          <label class="text-xs font-black text-slate-400 uppercase tracking-wider block mb-1" data-i18n="lastName">اللقب</label>
+          <input id="sos-lastname" type="text" value="رياض" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-rose-500">
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-black text-slate-400 uppercase tracking-wider block mb-1" data-i18n="sosDescription">وصف الحالة</label>
+        <textarea id="sos-desc-input" rows="2" placeholder="صف ما يحدث..." class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-rose-500 resize-none"></textarea>
+      </div>
+      <div>
+        <label class="text-xs font-black text-slate-400 uppercase tracking-wider block mb-1" data-i18n="location">الموقع</label>
+        <input id="sos-location" type="text" value="ساحة أودان، الجزائر العاصمة" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-rose-500">
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="submitSOS()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-rose-600/20 transition">
+          <i data-lucide="phone-call" class="w-4 h-4"></i>
+          <span data-i18n="sendSOS">إرسال الطوارئ</span>
+        </button>
+        <button onclick="closeSosModal()" class="flex-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-400 font-extrabold text-sm py-3 rounded-xl transition" data-i18n="cancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WEBRTC MODAL (Doctor initiates channel with student) -->
+<div id="webrtc-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+  <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
+    <div class="bg-gradient-to-r from-brand-900 to-brand-600 p-5 text-white flex justify-between items-center">
+      <div>
+        <h2 class="text-base font-black" data-i18n="activeWebRTC">قناة WebRTC نشطة</h2>
+        <p class="text-xs text-brand-200 mt-0.5" id="webrtc-student-name">محمد رياض — STU-1024</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="flex h-2.5 w-2.5 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span></span>
+        <span class="text-xs font-bold text-emerald-300">متصل</span>
+        <button onclick="closeWebRTC()" class="mr-2 bg-white/20 hover:bg-white/30 rounded-lg p-1.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+    <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Video feed mockup -->
+      <div class="relative bg-slate-200 dark:bg-slate-800 rounded-2xl aspect-video flex items-center justify-center overflow-hidden">
+        <div class="text-center">
+          <img id="webrtc-avatar" class="h-16 w-16 rounded-full border-2 border-brand-500 mx-auto object-cover" src="https://randomuser.me/api/portraits/men/32.jpg" alt="">
+          <p class="text-sm font-bold text-slate-700 dark:text-slate-300 mt-2" id="webrtc-name-display">محمد رياض</p>
+          <p class="text-xs text-brand-500">🔴 بث مباشر</p>
+        </div>
+        <div class="absolute bottom-3 inset-x-0 h-8 flex items-end justify-center gap-1 px-4" id="webrtc-wave"></div>
+      </div>
+      <!-- Prescription pad in modal -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-black text-slate-900 dark:text-white" data-i18n="medOrder">وصفة طبية</h3>
+        <textarea id="webrtc-notes" rows="3" placeholder="الاستنتاجات السريرية..." class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm focus:outline-none focus:border-brand-500 resize-none"></textarea>
+        <select id="webrtc-med-select" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm focus:outline-none focus:border-brand-500"></select>
+        <textarea id="webrtc-dosage" rows="2" placeholder="الجرعة والتعليمات..." class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm focus:outline-none focus:border-brand-500 resize-none"></textarea>
+        <button onclick="issueWebRTCPrescription()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-sm py-3 rounded-xl flex items-center justify-center gap-2 shadow shadow-brand-500/20 transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span data-i18n="issueSendRx">إصدار الوصفة</span>
+        </button>
+      </div>
+    </div>
+    <div class="px-5 pb-5 flex gap-2">
+      <button class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-xl p-2.5 flex items-center justify-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-400"><i data-lucide="mic" class="w-4 h-4"></i>ميكروفون</button>
+      <button class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-xl p-2.5 flex items-center justify-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-400"><i data-lucide="video" class="w-4 h-4"></i>كاميرا</button>
+      <button onclick="closeWebRTC()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white rounded-xl p-2.5 flex items-center justify-center gap-2 text-sm font-bold"><i data-lucide="phone-off" class="w-4 h-4"></i><span data-i18n="endConsult">إنهاء</span></button>
+    </div>
+  </div>
+</div>
+
+<main class="flex-1 pt-16 w-full flex flex-col">
+
+<!-- ═══════════════════════════════════════════════
+     A. STUDENT MOBILE VIEW
+═══════════════════════════════════════════════ -->
+<div id="view-student" class="w-full min-h-[calc(100vh-64px)] flex items-start justify-center py-10 px-4 bg-gradient-to-br from-brand-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 overflow-y-auto">
+  <div class="flex items-start justify-center w-full pb-10">
+    <div class="phone-frame relative bg-white dark:bg-slate-900 border-[10px] border-slate-950 rounded-[44px] shadow-2xl flex flex-col overflow-hidden ring-4 ring-slate-200 dark:ring-slate-800" style="filter:drop-shadow(0 20px 40px rgba(0,155,229,0.15));">
+      <div class="absolute right-[-10px] top-32 w-1.5 h-14 bg-slate-950 rounded-l-md"></div>
+      <div class="absolute left-[-10px] top-24 w-1.5 h-8 bg-slate-950 rounded-r-md"></div>
+      <div class="absolute left-[-10px] top-36 w-1.5 h-8 bg-slate-950 rounded-r-md"></div>
+      <div class="absolute top-2.5 left-1/2 -translate-x-1/2 w-28 h-5 bg-black rounded-full z-50 flex items-center justify-between px-3">
+        <div class="h-1.5 w-1.5 rounded-full bg-slate-800 border border-slate-700"></div>
+        <div class="w-7 h-0.5 bg-slate-800 rounded"></div>
+        <span class="w-1.5 h-1.5 bg-brand-500 rounded-full animate-pulse"></span>
+      </div>
+
+      <div class="flex-1 bg-slate-50 dark:bg-slate-950 relative flex flex-col overflow-hidden rounded-[34px]">
+
+        <!-- Status Bar -->
+        <div class="h-10 flex justify-between items-end px-6 pb-1 text-xs font-bold text-slate-600 dark:text-slate-400 z-40">
+          <span id="phone-clock">09:41</span>
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="signal" class="w-3.5 h-3.5"></i>
+            <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+            <i data-lucide="battery" class="w-4 h-4"></i>
+          </div>
+        </div>
+
+        <!-- SOS Active Overlay -->
+        <div id="student-sos-screen" class="hidden absolute inset-0 z-[60] bg-rose-950 sos-flash flex flex-col justify-between p-6 pt-12 text-white">
+          <div class="text-center space-y-4">
+            <div class="inline-flex h-16 w-16 bg-rose-600 rounded-full items-center justify-center animate-bounce shadow-lg shadow-rose-500/50 mx-auto">
+              <i data-lucide="alert-triangle" class="w-8 h-8 text-white"></i>
+            </div>
+            <h2 class="text-2xl font-black tracking-wide uppercase" data-i18n="sosActive">حالة طوارئ نشطة</h2>
+            <div class="bg-black/40 border border-rose-800 rounded-2xl p-4 text-right space-y-2">
+              <p class="text-xs text-rose-300 font-bold uppercase tracking-wider">الحالة</p>
+              <div class="flex items-center gap-2">
+                <span class="flex h-2.5 w-2.5 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span><span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-500"></span></span>
+                <span class="text-sm font-bold" id="student-sos-status">تم إرسال الإسعاف</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed" id="student-sos-desc">تم إرسال وحدة الإسعاف. الوصول المتوقع: <span class="font-bold text-emerald-400">5 دقائق</span>.</p>
+            </div>
+            <div class="bg-black/20 rounded-xl p-3 text-xs text-slate-300 text-right space-y-1 font-mono" id="sos-submitted-info">
+              <p>📍 الموقع: ساحة أودان، الجزائر العاصمة</p>
+              <p>👤 محمد رياض (STU-1024)</p>
+            </div>
+          </div>
+          <button onclick="cancelStudentSOS()" class="w-full bg-white hover:bg-slate-100 text-rose-700 font-extrabold text-sm py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-md">
+            <i data-lucide="x-circle" class="w-5 h-5"></i>
+            <span data-i18n="cancelSos">إلغاء الطوارئ</span>
+          </button>
+        </div>
+
+        <!-- Scrollable Tabs -->
+        <div class="flex-1 overflow-y-auto pb-16 flex flex-col" style="scrollbar-width:none;">
+
+          <!-- TAB: HOME -->
+          <div id="student-tab-home" class="p-5 space-y-4 flex-1 flex flex-col">
+            <!-- Header with notification icon -->
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-[10px] font-black text-brand-500 tracking-widest uppercase" data-i18n="healthHub">المركز الصحي للجزائر</p>
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white mt-0.5" data-i18n="welcome">مرحباً، محمد رياض</h2>
+              </div>
+              <div class="flex items-center gap-2">
+                <!-- Notification Bell -->
+                <button onclick="switchStudentTab('profile')" class="relative p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                  <i data-lucide="bell" class="w-5 h-5 text-slate-600 dark:text-slate-400"></i>
+                  <span id="notif-bell-badge" class="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center notif-badge">3</span>
+                </button>
+                <div class="relative cursor-pointer" onclick="switchStudentTab('profile')">
+                  <img class="h-9 w-9 rounded-full border-2 border-brand-500 object-cover" src="https://randomuser.me/api/portraits/men/32.jpg" alt="profile">
+                  <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-950"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Campaign Banner -->
+            <div class="bg-gradient-to-tr from-brand-700 to-brand-500 rounded-2xl p-4 space-y-1.5 text-white shadow-glow-blue relative overflow-hidden">
+              <div class="absolute -right-4 -bottom-4 opacity-10"><i data-lucide="megaphone" class="w-20 h-20"></i></div>
+              <span class="bg-white/20 text-white/90 text-[10px] px-2 py-0.5 rounded font-extrabold tracking-wider uppercase">نشرة حملة</span>
+              <h4 class="font-bold text-base text-white" id="student-camp-title" data-i18n="wellnessWeek">أسبوع الصحة النفسية</h4>
+              <p class="text-xs text-white/80 leading-relaxed" id="student-camp-content" data-i18n="wellnessDesc">ورشات مجانية في الاتحاد المركزي بالجزائر.</p>
+              <p class="text-[10px] text-white/60 font-mono" id="student-camp-date">الآن</p>
+            </div>
+
+            <!-- Stats Row: Heart Rate + Bookings Count -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-bold text-slate-400 uppercase tracking-wider" data-i18n="heartRate">معدل القلب</span>
+                  <i data-lucide="heart" class="w-4 h-4 text-rose-500 animate-pulse"></i>
+                </div>
+                <div class="text-3xl font-black text-slate-900 dark:text-white leading-none">74</div>
+                <div class="text-xs text-slate-400 mt-1">ن/د</div>
+                <div class="text-xs text-emerald-500 font-semibold mt-1" data-i18n="normalVitals">طبيعي</div>
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm cursor-pointer" onclick="switchStudentTab('bookings')">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-bold text-slate-400 uppercase tracking-wider" data-i18n="myBookings">حجوزاتي</span>
+                  <i data-lucide="calendar-check" class="w-4 h-4 text-brand-500"></i>
+                </div>
+                <div class="text-3xl font-black text-slate-900 dark:text-white leading-none" id="student-bookings-count">3</div>
+                <div class="text-xs text-slate-400 mt-1" data-i18n="appointment">موعد</div>
+                <div class="text-xs text-brand-500 font-semibold mt-1" data-i18n="viewAll">عرض الكل</div>
+              </div>
+            </div>
+
+            <!-- SOS Button -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 text-center space-y-4 shadow-sm">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white" data-i18n="needHelp">هل تحتاج مساعدة طبية عاجلة؟</h3>
+                <p class="text-xs text-slate-400 mt-1 leading-relaxed" data-i18n="needHelpDesc">الضغط على SOS يرسل فرق الطوارئ فوراً.</p>
+              </div>
+              <div class="flex justify-center">
+                <button onclick="openSosModal()" class="h-28 w-28 bg-rose-600 hover:bg-rose-500 active:scale-95 rounded-full flex flex-col items-center justify-center text-white border-8 border-rose-950/20 dark:border-rose-950/60 shadow-lg shadow-rose-600/40 transition relative group focus:outline-none">
+                  <span class="absolute inset-0 rounded-full bg-rose-400/30 animate-ping group-hover:animate-none"></span>
+                  <i data-lucide="phone-call" class="w-7 h-7 mb-1"></i>
+                  <span class="text-xs font-black tracking-widest uppercase" data-i18n="tapSos">طوارئ</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Request Booking Button (replaces teleconsultation now) -->
+            <div class="bg-gradient-to-tr from-slate-100 to-brand-50 dark:from-slate-900 dark:to-brand-950/20 border border-brand-200/50 dark:border-brand-900/40 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-800 dark:text-slate-100" data-i18n="requestBooking">طلب موعد</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="requestBookingDesc">احجز موعدك مع الطبيب المختص.</p>
+              </div>
+              <button onclick="switchStudentTab('bookings')" class="bg-brand-500 hover:bg-brand-600 text-white rounded-xl px-4 py-2.5 text-xs font-extrabold shadow-md shadow-brand-500/20 transition flex items-center gap-1.5">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                <span data-i18n="bookNow">احجز الآن</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB: BOOKINGS -->
+          <div id="student-tab-bookings" class="hidden p-5 space-y-4 flex-1 flex flex-col">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white" data-i18n="bookTitle">حجز موعد</h2>
+              <p class="text-xs text-slate-400 mt-0.5" data-i18n="bookDesc">جدولة جلسة حضورية أو رقمية</p>
+            </div>
+            <!-- Specialty -->
+            <div class="space-y-2">
+              <label class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="selectSpecialty">اختر التخصص</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="selectSpecialty('علم النفس')" id="spec-psych" class="p-3 rounded-xl border text-center text-xs font-bold transition bg-brand-50 dark:bg-brand-950/30 border-brand-500 text-brand-600 dark:text-brand-300">
+                  <i data-lucide="brain" class="w-4 h-4 mx-auto mb-1 text-brand-500"></i>نفس
+                </button>
+                <button onclick="selectSpecialty('أمراض القلب')" id="spec-cardio" class="p-3 rounded-xl border text-center text-xs font-bold transition bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500">
+                  <i data-lucide="heart-pulse" class="w-4 h-4 mx-auto mb-1 text-slate-400"></i>قلب
+                </button>
+                <button onclick="selectSpecialty('الأمراض الجلدية')" id="spec-derm" class="p-3 rounded-xl border text-center text-xs font-bold transition bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500">
+                  <i data-lucide="sparkles" class="w-4 h-4 mx-auto mb-1 text-slate-400"></i>جلدية
+                </button>
+              </div>
+            </div>
+            <!-- Doctor Card -->
+            <div class="bg-gradient-to-r from-brand-50 to-slate-50 dark:from-brand-950/20 dark:to-slate-900 border border-brand-200 dark:border-brand-900/50 rounded-2xl p-4 flex items-center gap-3 shadow-sm">
+              <div class="relative">
+                <img id="doctor-avatar" class="w-14 h-14 rounded-2xl border-2 border-brand-200 dark:border-brand-800 object-cover shadow-md" src="https://randomuser.me/api/portraits/women/44.jpg" alt="Doctor">
+                <span class="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900 flex items-center justify-center">
+                  <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                </span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <h4 id="doctor-name" class="text-sm font-bold text-slate-800 dark:text-slate-100">د. مريم طواتي</h4>
+                <p id="doctor-title" class="text-xs text-brand-500 font-semibold mt-0.5">أخصائية نفسية</p>
+                <div class="flex items-center gap-1 mt-1">
+                  <span class="text-amber-400 text-xs">★★★★★</span>
+                  <span class="text-[10px] text-slate-400">(128)</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <p id="doctor-availability" class="text-[10px] font-bold text-emerald-500">متاح</p>
+                <p id="doctor-center" class="text-[10px] text-slate-400 mt-0.5">مركز الجزائر</p>
+              </div>
+            </div>
+            <!-- Date -->
+            <div class="space-y-2">
+              <label class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="selectDate">اختر التاريخ</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="selectDate('اليوم', this)" class="p-2 rounded-xl border text-center text-xs font-semibold transition bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+                  <div class="text-[10px] opacity-50">ثل</div><div class="font-bold text-sm">26 مايو</div>
+                </button>
+                <button onclick="selectDate('غداً', this)" class="p-2 rounded-xl border text-center text-xs font-semibold transition bg-brand-50 dark:bg-brand-950/30 border-brand-500 text-brand-600 dark:text-brand-300">
+                  <div class="text-[10px] text-brand-400 font-bold">أرب</div><div class="font-bold text-sm">27 مايو</div>
+                </button>
+                <button onclick="selectDate('الخميس', this)" class="p-2 rounded-xl border text-center text-xs font-semibold transition bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+                  <div class="text-[10px] opacity-50">خمس</div><div class="font-bold text-sm">28 مايو</div>
+                </button>
+              </div>
+            </div>
+            <!-- Slots -->
+            <div class="space-y-2">
+              <label class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="availableSlots">المواعيد المتاحة</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="selectTimeSlot('09:30', this)" class="py-2.5 rounded-xl border text-xs font-bold bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">09:30</button>
+                <button onclick="selectTimeSlot('11:00', this)" class="py-2.5 rounded-xl border text-xs font-bold bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">11:00</button>
+                <button onclick="selectTimeSlot('14:30', this)" class="py-2.5 rounded-xl border text-xs font-bold bg-brand-500 border-brand-500 text-white shadow shadow-brand-500/20">14:30</button>
+              </div>
+            </div>
+            <button onclick="confirmStudentBooking()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-sm py-3.5 rounded-xl transition shadow-lg shadow-brand-500/25 mt-auto flex items-center justify-center gap-2">
+              <i data-lucide="check-circle" class="w-5 h-5"></i>
+              <span data-i18n="confirmSlot">تأكيد الموعد</span>
+            </button>
+          </div>
+
+          <!-- TAB: RECORDS -->
+          <div id="student-tab-records" class="hidden p-5 space-y-4 flex-1 flex flex-col">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white" data-i18n="healthRecords">السجلات الصحية</h2>
+              <p class="text-xs text-slate-400 mt-0.5" data-i18n="healthRecordsDesc">خزنة صحية مشفرة</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="healthProfile">الملف الصحي</span>
+                <span class="bg-brand-50 dark:bg-brand-950 text-brand-500 border border-brand-200 dark:border-brand-900 text-[10px] font-black px-2 py-0.5 rounded-full" data-i18n="verified">مُوثق ✓</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-3">
+                  <p class="text-[10px] text-slate-400 font-bold uppercase" data-i18n="bloodType">فصيلة الدم</p>
+                  <p class="text-base font-extrabold text-slate-800 dark:text-slate-100 mt-1">أ+ (Rh+)</p>
+                </div>
+                <div class="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 rounded-xl p-3">
+                  <p class="text-[10px] text-rose-400 font-bold uppercase" data-i18n="allergies">حساسية</p>
+                  <p class="text-sm font-extrabold text-rose-600 dark:text-rose-400 mt-1">بنسلين</p>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-3">
+                  <p class="text-[10px] text-slate-400 font-bold uppercase">الطول / الوزن</p>
+                  <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1">178 سم / 72 كغ</p>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-3">
+                  <p class="text-[10px] text-slate-400 font-bold uppercase">ضغط الدم</p>
+                  <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1">120/80 مم</p>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <div class="flex justify-between items-center">
+                <label class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="prescriptions">الوصفات</label>
+                <span class="text-[10px] text-slate-400 opacity-70" data-i18n="refreshedLive">محدث</span>
+              </div>
+              <div class="space-y-2" id="student-records-prescriptions-list"></div>
+            </div>
+          </div>
+
+          <!-- TAB: PROFILE (Student Card - full details) -->
+          <div id="student-tab-profile" class="hidden p-5 space-y-4 flex-1 flex flex-col">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white" data-i18n="studentCard">بطاقة الطالب</h2>
+                <p class="text-xs text-slate-400 mt-0.5" data-i18n="studentCardDesc">الهوية الرقمية والتأمين</p>
+              </div>
+              <div class="relative">
+                <i data-lucide="bell" class="w-5 h-5 text-brand-500"></i>
+                <span id="notif-profile-dot" class="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-rose-500 text-white text-[8px] font-black flex items-center justify-center">3</span>
+              </div>
+            </div>
+
+            <!-- Card flip - FULL DETAILS -->
+            <div class="card-flip h-52" style="perspective:1000px;">
+              <div class="card-flip-inner relative h-full w-full rounded-2xl shadow-lg">
+                <!-- Front -->
+                <div class="card-face absolute inset-0 rounded-2xl bg-gradient-to-tr from-brand-900 via-brand-700 to-brand-400 p-5 text-white flex flex-col justify-between overflow-hidden">
+                  <div class="absolute inset-0 opacity-5" style="background-image:repeating-linear-gradient(45deg,#fff 0,#fff 1px,transparent 0,transparent 50%);background-size:10px 10px;"></div>
+                  <div class="flex justify-between items-start z-10">
+                    <div>
+                      <h4 class="text-xs font-black tracking-widest text-white/90 uppercase" data-i18n="campusCard">جامعة الجزائر</h4>
+                      <p class="text-[10px] text-white/60 mt-0.5" data-i18n="cardSubtitle">الخدمات الصحية الجامعية</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="nfc" class="w-5 h-5 text-white opacity-70"></i>
+                      <div class="text-[10px] text-white/50 font-mono">2025–2026</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3 z-10">
+                    <img class="h-12 w-12 rounded-xl border-2 border-white/40 object-cover shadow-md" src="https://randomuser.me/api/portraits/men/32.jpg" alt="Student">
+                    <div>
+                      <h3 class="text-sm font-black text-white">محمد رياض</h3>
+                      <p class="text-[10px] font-mono text-white/70 mt-0.5">رقم: STU-1024</p>
+                      <p class="text-[10px] text-white/60">كلية الطب • السنة 3</p>
+                    </div>
+                    <div class="mr-auto text-right">
+                      <p class="text-[10px] text-white/60">فصيلة الدم</p>
+                      <p class="text-base font-black text-white">أ+</p>
+                    </div>
+                  </div>
+                  <div class="flex justify-between items-end z-10">
+                    <div class="flex items-center gap-1.5">
+                      <span class="h-5 w-5 rounded-full bg-amber-400 opacity-90"></span>
+                      <span class="h-5 w-5 rounded-full bg-amber-600 opacity-80 -ml-2.5"></span>
+                      <span class="text-[10px] text-white/60 ml-1" data-i18n="tier1">CNAS</span>
+                    </div>
+                    <span class="bg-white/10 px-2 py-0.5 rounded border border-white/10 text-[10px] text-white/60" data-i18n="hoverFlip">مرر للقلب ↺</span>
+                  </div>
+                </div>
+                <!-- Back -->
+                <div class="card-face card-back absolute inset-0 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between">
+                  <div class="space-y-2">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider" data-i18n="emergencyContacts">جهات الطوارئ</p>
+                    <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-3 space-y-1">
+                      <p class="text-xs text-slate-800 dark:text-slate-200 font-semibold">أمين رياض (الأب) — +213 555 30 14 02</p>
+                      <p class="text-xs text-slate-500 dark:text-slate-400">فاطمة رياض (الأم) — +213 555 88 21 09</p>
+                    </div>
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider mt-2" data-i18n="insurancePolicy">التأمين الصحي</p>
+                    <div class="bg-brand-50 dark:bg-brand-950/20 border border-brand-200 dark:border-brand-900/30 rounded-xl p-3">
+                      <p class="text-xs font-mono font-bold text-brand-600 dark:text-brand-400">CNAS #DZ-990214-ALG</p>
+                      <p class="text-[10px] text-slate-500 mt-0.5">سارية المفعول حتى: 31/12/2026</p>
+                      <p class="text-[10px] text-emerald-500 font-bold mt-1">تغطية شاملة 80%</p>
+                    </div>
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider mt-2">الأمراض المزمنة</p>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 rounded-xl p-3">لا توجد</p>
+                  </div>
+                  <div class="h-8 bg-slate-800 rounded-lg flex items-center justify-around px-2 opacity-60">
+                    <div class="w-0.5 h-full bg-white opacity-80"></div>
+                    <div class="w-1.5 h-full bg-white opacity-80"></div>
+                    <div class="w-0.5 h-full bg-white opacity-80"></div>
+                    <div class="w-2 h-full bg-white opacity-80"></div>
+                    <div class="w-1 h-full bg-white opacity-80"></div>
+                    <div class="w-0.5 h-full bg-white opacity-80"></div>
+                    <div class="w-3 h-full bg-white opacity-80"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Notifications -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex-1 flex flex-col overflow-hidden shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="notifications">التنبيهات</h4>
+                <span class="h-2 w-2 rounded-full bg-brand-500 animate-pulse" id="notification-dot"></span>
+              </div>
+              <div class="flex-1 overflow-y-auto space-y-2 scrollbar" id="student-notifications-list"></div>
+            </div>
+          </div>
+
+        </div><!-- /tabs -->
+
+        <!-- Bottom Nav -->
+        <div class="absolute bottom-0 inset-x-0 h-14 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex justify-around items-center px-2 z-40">
+          <button onclick="switchStudentTab('home')" id="nav-student-home" class="flex flex-col items-center justify-center text-brand-500 transition gap-0.5">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold" data-i18n="home">الرئيسية</span>
+          </button>
+          <button onclick="switchStudentTab('bookings')" id="nav-student-bookings" class="flex flex-col items-center justify-center text-slate-400 transition gap-0.5">
+            <i data-lucide="calendar" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold" data-i18n="bookings">الحجوزات</span>
+          </button>
+          <button onclick="switchStudentTab('records')" id="nav-student-records" class="flex flex-col items-center justify-center text-slate-400 transition gap-0.5">
+            <i data-lucide="folder-heart" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold" data-i18n="records">السجلات</span>
+          </button>
+          <button onclick="switchStudentTab('profile')" id="nav-student-profile" class="relative flex flex-col items-center justify-center text-slate-400 transition gap-0.5">
+            <span id="profile-nav-dot" class="absolute top-0 right-1 h-2 w-2 rounded-full bg-rose-500"></span>
+            <i data-lucide="user" class="w-5 h-5"></i>
+            <span class="text-[10px] font-bold" data-i18n="profile">الملف</span>
+          </button>
+        </div>
+        <div class="absolute bottom-1 left-1/2 -translate-x-1/2 w-24 h-1 bg-slate-300 dark:bg-slate-800 rounded-full z-40"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     B. DOCTOR PORTAL
+═══════════════════════════════════════════════ -->
+<div id="view-doctor" class="hidden w-full min-h-[calc(100vh-64px)] flex flex-row overflow-y-auto">
+
+  <aside id="sidebar-doctor" class="sidebar bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between shrink-0">
+    <div class="flex flex-col">
+      <div class="flex items-center justify-between px-4 pt-5 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-3 collapse-hide min-w-0">
+          <div class="h-9 w-9 rounded-xl bg-brand-500 flex items-center justify-center text-white font-extrabold text-xs shadow-md shadow-brand-500/20 shrink-0">DR</div>
+          <div class="min-w-0">
+            <div class="text-sm font-black text-slate-900 dark:text-white label-text" data-i18n="drPortal">بوابة الطبيب</div>
+            <div class="text-xs text-brand-500 font-semibold label-text" data-i18n="specialistWorkspace">مساحة الاختصاصي</div>
+          </div>
+        </div>
+        <button onclick="toggleSidebar('doctor')" class="h-8 w-8 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-950/30 transition shrink-0" id="toggle-doctor">
+          <i data-lucide="panel-left-close" class="w-4 h-4" id="toggle-doctor-icon"></i>
+        </button>
+      </div>
+      <nav class="p-3 space-y-1 mt-2">
+        <button onclick="switchDoctorSection('teleconsultation')" id="doc-nav-teleconsultation"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition bg-brand-50 dark:bg-brand-950/30 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-900/50">
+          <i data-lucide="video" class="w-5 h-5 text-brand-500 shrink-0"></i>
+          <span class="label-text" data-i18n="consultations">الاستشارات</span>
+          <span class="badge-pill ml-auto bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full text-[10px] font-black uppercase border border-emerald-200 dark:border-emerald-900 shrink-0" data-i18n="liveCall">مباشر</span>
+        </button>
+        <button onclick="switchDoctorSection('mySchedule')" id="doc-nav-mySchedule"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="calendar-days" class="w-5 h-5 shrink-0"></i>
+          <span class="label-text" data-i18n="myScheduleTitle">جدولي</span>
+        </button>
+        <button onclick="switchDoctorSection('schedule')" id="doc-nav-schedule"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="calendar" class="w-5 h-5 shrink-0"></i>
+          <span class="label-text" data-i18n="scheduleManager">إدارة الجدول</span>
+          <span class="badge-pill ml-auto bg-rose-100 dark:bg-rose-950 text-rose-500 px-2 py-0.5 rounded-full text-[10px] font-black border border-rose-200 dark:border-rose-900 shrink-0" id="doc-pending-count-badge">4</span>
+        </button>
+      </nav>
+    </div>
+    <div class="p-4 border-t border-slate-100 dark:border-slate-800 collapse-hide">
+      <div class="flex items-center gap-3">
+        <img class="h-9 w-9 rounded-full border-2 border-brand-200 dark:border-brand-800 object-cover shrink-0" src="https://randomuser.me/api/portraits/men/45.jpg" alt="Doctor">
+        <div class="min-w-0 label-text">
+          <p class="text-sm font-extrabold text-slate-900 dark:text-white truncate">د. كامل بن علي</p>
+          <p class="text-xs text-brand-500 font-semibold truncate" data-i18n="cardioDept">قسم أمراض القلب</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="flex-1 flex flex-col bg-slate-50 dark:bg-slate-950 overflow-y-auto min-w-0">
+
+    <!-- Section: Consultations (with student search + WebRTC) -->
+    <section id="doctor-section-teleconsultation" class="flex-1 flex flex-col xl:flex-row overflow-y-auto">
+      <div class="flex-1 p-6 xl:p-8 flex flex-col gap-6 min-w-0">
+        <div class="flex flex-wrap justify-between items-start gap-4">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="teleDesk">مكتب الاستشارات</h1>
+            <p class="text-sm text-slate-400 mt-1" data-i18n="teleDesc">قناة طبية آمنة عبر WebRTC</p>
+          </div>
+          <span class="inline-flex items-center gap-2 bg-brand-50 dark:bg-brand-950/50 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-900 text-xs font-extrabold px-3 py-2 rounded-xl">
+            <span class="h-2 w-2 rounded-full bg-brand-500 animate-ping"></span>
+            <span data-i18n="webrtcConnected">WebRTC متصل</span>
+          </span>
+        </div>
+
+        <!-- Student Search -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+          <h3 class="text-sm font-black text-slate-700 dark:text-slate-300 mb-3" data-i18n="searchStudent">ابحث عن طالب</h3>
+          <div class="flex gap-2">
+            <input id="student-search-input" type="text" placeholder="اسم الطالب أو الرقم..." oninput="searchStudents(this.value)"
+              class="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm focus:outline-none focus:border-brand-500">
+            <button onclick="searchStudents(document.getElementById('student-search-input').value)" class="bg-brand-500 hover:bg-brand-600 text-white rounded-xl px-4 py-2.5 text-sm font-bold shadow shadow-brand-500/20 transition">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="student-search-results" class="mt-3 space-y-2"></div>
+        </div>
+
+        <!-- Video Frame -->
+        <div class="relative bg-slate-200 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-2xl overflow-hidden aspect-video flex items-center justify-center shadow-md">
+          <div class="text-center space-y-3 z-10" id="video-standby">
+            <img id="consult-patient-avatar" class="h-20 w-20 rounded-full border-2 border-brand-500 mx-auto shadow-md object-cover" src="https://randomuser.me/api/portraits/men/32.jpg" alt="Patient">
+            <div>
+              <h4 class="font-extrabold text-slate-800 dark:text-slate-100 text-base" id="consult-patient-name">محمد رياض</h4>
+              <p class="text-xs text-slate-500" data-i18n="standby">متصل • استعداد</p>
+            </div>
+          </div>
+          <div class="absolute bottom-14 inset-x-0 h-10 flex items-end justify-center gap-1.5 px-4" id="audio-wave-visualizer"></div>
+          <div class="absolute top-4 right-4 bg-white/90 dark:bg-slate-950/90 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 border border-white/50 dark:border-slate-800 shadow">
+            <i data-lucide="video" class="w-4 h-4 text-brand-500"></i>
+            <span id="consult-overlay-name">محمد رياض (STU-1024)</span>
+          </div>
+          <div class="absolute top-4 left-4 bg-white/90 dark:bg-slate-950/90 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 border border-white/50 dark:border-slate-800 shadow">
+            <span class="opacity-60">FPS:</span><span class="text-brand-600 font-black">60</span>
+            <span class="opacity-60 ml-1">PING:</span><span class="text-brand-600 font-black">12ms</span>
+          </div>
+          <div class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-slate-950/95 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 flex items-center gap-2 shadow-lg">
+            <button onclick="toggleCallControl('mic',this)" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition"><i data-lucide="mic" class="w-4 h-4"></i></button>
+            <button onclick="toggleCallControl('video',this)" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition"><i data-lucide="video" class="w-4 h-4"></i></button>
+            <button onclick="toggleCallControl('share',this)" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition"><i data-lucide="monitor" class="w-4 h-4"></i></button>
+            <button onclick="openWebRTCModal()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs flex items-center gap-2 shadow shadow-brand-500/20 transition">
+              <i data-lucide="video" class="w-4 h-4"></i>
+              <span data-i18n="startCall">فتح قناة</span>
+            </button>
+            <button onclick="toggleCallActive()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs flex items-center gap-2 shadow shadow-rose-600/20 transition">
+              <i data-lucide="phone-off" class="w-4 h-4"></i>
+              <span id="btn-call-active-text" data-i18n="endConsult">إنهاء</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Patient Info Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 card-lift">
+            <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-2" data-i18n="allergies">الحساسية</p>
+            <p class="text-base font-extrabold text-rose-500">بنسلين</p>
+            <p class="text-xs text-slate-400 mt-0.5">شديدة — فئة A</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 card-lift">
+            <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">العلامات الحيوية</p>
+            <p class="text-base font-extrabold text-slate-800 dark:text-white">120/80 مم زئبق</p>
+            <p class="text-xs text-slate-400 mt-0.5">النبض: 74 نبضة/د</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 card-lift">
+            <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-2" data-i18n="tier1">تغطية CNAS</p>
+            <p class="text-sm font-extrabold text-brand-500">CNAS #DZ-990214-ALG</p>
+            <p class="text-xs text-slate-400 mt-0.5">وثيقة سارية المفعول</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prescription Pad -->
+      <div class="w-full xl:w-96 border-t xl:border-t-0 xl:border-l border-slate-200 dark:border-slate-800 p-6 xl:p-8 bg-white dark:bg-slate-900 flex flex-col gap-5 shrink-0">
+        <div>
+          <h3 class="text-lg font-black text-slate-900 dark:text-white" data-i18n="medOrder">وصفة طبية</h3>
+          <p class="text-xs text-slate-400 mt-1">تكامل مباشر مع الصيدلية</p>
+        </div>
+        <textarea id="doctor-session-notes" rows="3" placeholder="الاستنتاجات السريرية والتشخيص..."
+          class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-brand-500 scrollbar leading-relaxed resize-none"></textarea>
+        <div class="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div class="space-y-2">
+            <label class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="medName">الدواء</label>
+            <select id="doctor-med-select" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-brand-500"></select>
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="dosageInstructions">الجرعة</label>
+            <textarea id="doctor-dosage-textarea" rows="2" placeholder="كبسولة واحدة 3 مرات يومياً لمدة 7 أيام..."
+              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-brand-500 resize-none"></textarea>
+          </div>
+        </div>
+        <button onclick="issueDoctorPrescription()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-sm py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-brand-500/20 transition mt-auto">
+          <i data-lucide="send" class="w-5 h-5"></i>
+          <span data-i18n="issueSendRx">إصدار الوصفة</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Section: My Schedule (Colored Agenda) -->
+    <section id="doctor-section-mySchedule" class="hidden flex-1 p-6 xl:p-8 space-y-6 overflow-y-auto">
+      <div class="flex flex-wrap justify-between items-start gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="myScheduleTitle">جدولي</h1>
+          <p class="text-sm text-slate-400 mt-1" data-i18n="myScheduleDesc">أيام عمل الطبيب ومواعيده للأسبوع الجاري</p>
+        </div>
+        <div class="flex gap-3">
+          <div class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-3 w-3 rounded-full bg-brand-500 inline-block"></span><span data-i18n="confirmed">مؤكد</span></div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-3 w-3 rounded-full bg-amber-400 inline-block"></span><span data-i18n="pending">انتظار</span></div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-3 w-3 rounded-full bg-emerald-500 inline-block"></span><span>متاح</span></div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-3 w-3 rounded-full bg-slate-300 inline-block"></span><span>راحة</span></div>
+        </div>
+      </div>
+
+      <!-- Weekly Agenda Grid -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <div class="grid grid-cols-6 border-b border-slate-200 dark:border-slate-800">
+          <div class="p-3 bg-slate-50 dark:bg-slate-950 text-xs font-black text-slate-400 uppercase">الوقت</div>
+          <div class="p-3 bg-brand-50 dark:bg-brand-950/30 text-xs font-black text-brand-600 text-center border-l border-slate-200 dark:border-slate-800">الأحد<br><span class="text-slate-400 font-normal">25 مايو</span></div>
+          <div class="p-3 bg-rose-50 dark:bg-rose-950/20 text-xs font-black text-rose-600 text-center border-l border-slate-200 dark:border-slate-800">الاثنين<br><span class="text-slate-400 font-normal">26 مايو</span></div>
+          <div class="p-3 bg-violet-50 dark:bg-violet-950/20 text-xs font-black text-violet-600 text-center border-l border-slate-200 dark:border-slate-800">الثلاثاء<br><span class="text-slate-400 font-normal">27 مايو</span></div>
+          <div class="p-3 bg-amber-50 dark:bg-amber-950/20 text-xs font-black text-amber-600 text-center border-l border-slate-200 dark:border-slate-800">الأربعاء<br><span class="text-slate-400 font-normal">28 مايو</span></div>
+          <div class="p-3 bg-emerald-50 dark:bg-emerald-950/20 text-xs font-black text-emerald-600 text-center border-l border-slate-200 dark:border-slate-800">الخميس<br><span class="text-slate-400 font-normal">29 مايو</span></div>
+        </div>
+        <div id="agenda-grid" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+      </div>
+
+      <!-- This Week Stats -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-brand-500 rounded-2xl p-5 text-center shadow-glow-blue">
+          <p class="text-xs font-black text-white/70 uppercase tracking-wider mb-2">مجموع المواعيد</p>
+          <div class="text-4xl font-black text-white">18</div>
+          <p class="text-xs text-white/60 mt-1">هذا الأسبوع</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center shadow-sm">
+          <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">مؤكدة</p>
+          <div class="text-4xl font-black text-emerald-500">12</div>
+          <p class="text-xs text-slate-400 mt-1">موعد</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center shadow-sm">
+          <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">انتظار</p>
+          <div class="text-4xl font-black text-amber-500">4</div>
+          <p class="text-xs text-slate-400 mt-1">طلب</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center shadow-sm">
+          <p class="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">ساعات العمل</p>
+          <div class="text-4xl font-black text-brand-500">32</div>
+          <p class="text-xs text-slate-400 mt-1">ساعة</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Schedule Manager -->
+    <section id="doctor-section-schedule" class="hidden flex-1 p-6 xl:p-8 space-y-6 overflow-y-auto">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="scheduleManager">إدارة الجدول</h1>
+        <p class="text-sm text-slate-400 mt-1">معالجة طلبات الحجز وإدارة التوافر</p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 min-h-[400px]">
+            <h3 class="text-base font-black text-slate-900 dark:text-white mb-5" data-i18n="incomingRequests">طلبات الحجز</h3>
+            <div class="space-y-3 scrollbar" id="doctor-booking-requests-list"></div>
+          </div>
+        </div>
+        <div class="space-y-4">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+            <h3 class="text-base font-black text-slate-900 dark:text-white mb-4" data-i18n="availabilitySchedule">جدول التوافر</h3>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-950 rounded-xl">
+                <div><p class="text-sm font-bold text-slate-800 dark:text-slate-200">علم النفس</p><p class="text-xs text-slate-400">د. مريم طواتي</p></div>
+                <span class="bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 text-xs px-3 py-1 rounded-full font-bold border border-emerald-200 dark:border-emerald-900">نشط</span>
+              </div>
+              <div class="flex items-center justify-between p-3 bg-brand-50 dark:bg-brand-950/20 rounded-xl border border-brand-200 dark:border-brand-900/30">
+                <div><p class="text-sm font-bold text-slate-800 dark:text-slate-200">أمراض القلب</p><p class="text-xs text-brand-500 font-semibold">د. كامل بن علي (أنت)</p></div>
+                <span class="bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 text-xs px-3 py-1 rounded-full font-bold border border-emerald-200 dark:border-emerald-900">نشط</span>
+              </div>
+              <div class="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-950 rounded-xl">
+                <div><p class="text-sm font-bold text-slate-800 dark:text-slate-200">الأمراض الجلدية</p><p class="text-xs text-slate-400">د. ياسين منصوري</p></div>
+                <span class="bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 text-xs px-3 py-1 rounded-full font-bold border border-amber-200 dark:border-amber-900">استعداد</span>
+              </div>
+            </div>
+          </div>
+          <div class="bg-brand-500 rounded-2xl p-6 text-center shadow-glow-blue">
+            <p class="text-xs font-black text-white/70 uppercase tracking-wider mb-2" data-i18n="confirmedAptsToday">مواعيد مؤكدة اليوم</p>
+            <div class="text-5xl font-black text-white" id="doc-approved-schedule-count">7</div>
+            <p class="text-xs text-white/60 mt-2" data-i18n="scheduleLoad">حمل الجدول</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     C. PHARMACIST PORTAL
+═══════════════════════════════════════════════ -->
+<div id="view-pharmacist" class="hidden w-full min-h-[calc(100vh-64px)] flex flex-row overflow-y-auto">
+  <aside id="sidebar-pharmacist" class="sidebar bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between shrink-0">
+    <div class="flex flex-col">
+      <div class="flex items-center justify-between px-4 pt-5 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-3 collapse-hide min-w-0">
+          <div class="h-9 w-9 rounded-xl bg-brand-500 flex items-center justify-center text-white font-extrabold text-xs shadow-md shadow-brand-500/20 shrink-0">Rx</div>
+          <div class="min-w-0">
+            <div class="text-sm font-black text-slate-900 dark:text-white label-text">مركز الصيدلية</div>
+            <div class="text-xs text-brand-500 font-semibold label-text" data-i18n="pharmacyHub">بوابة الصرف</div>
+          </div>
+        </div>
+        <button onclick="toggleSidebar('pharmacist')" class="h-8 w-8 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-950/30 transition shrink-0" id="toggle-pharmacist">
+          <i data-lucide="panel-left-close" class="w-4 h-4" id="toggle-pharmacist-icon"></i>
+        </button>
+      </div>
+      <nav class="p-3 space-y-1 mt-2">
+        <button onclick="switchPharmacistSection('inventory')" id="ph-nav-inventory"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition bg-brand-50 dark:bg-brand-950/30 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-900/50">
+          <i data-lucide="layers" class="w-5 h-5 text-brand-500 shrink-0"></i>
+          <span class="label-text" data-i18n="inventoryStock">مخزون الأدوية</span>
+        </button>
+        <button onclick="switchPharmacistSection('prescriptions')" id="ph-nav-prescriptions"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="clipboard-list" class="w-5 h-5 shrink-0"></i>
+          <span class="label-text" data-i18n="verificationDesk">التحقق</span>
+          <span class="badge-pill ml-auto bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full text-[10px] font-black border border-amber-200 dark:border-amber-900 shrink-0" id="ph-prescriptions-badge">2</span>
+        </button>
+        <button onclick="switchPharmacistSection('logs')" id="ph-nav-logs"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="history" class="w-5 h-5 shrink-0"></i>
+          <span class="label-text" data-i18n="traceabilityLogs">سجلات التتبع</span>
+        </button>
+      </nav>
+    </div>
+    <div class="p-4 border-t border-slate-100 dark:border-slate-800 collapse-hide">
+      <div class="flex items-center gap-3">
+        <img class="h-9 w-9 rounded-full border-2 border-brand-200 dark:border-brand-800 object-cover shrink-0" src="https://randomuser.me/api/portraits/women/28.jpg" alt="Pharmacist">
+        <div class="min-w-0 label-text">
+          <p class="text-sm font-extrabold text-slate-900 dark:text-white truncate">صيدل. ريمة بوحيرد</p>
+          <p class="text-xs text-brand-500 font-semibold truncate">دكتوراه صيدلة</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="flex-1 p-6 xl:p-8 bg-slate-50 dark:bg-slate-950 space-y-8 overflow-y-auto min-w-0">
+    <div id="pharmacist-section-inventory" class="space-y-5">
+      <div><h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="inventoryStock">مخزون الأدوية</h1><p class="text-sm text-slate-400 mt-1">التحقق من حدود المخزون وإدارة التوريدات</p></div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-x-auto shadow-sm">
+        <table class="w-full min-w-[600px]">
+          <thead class="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="medDetails">الدواء</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="category">الفئة</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="currentStock">المخزون</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="thresholdStatus">الحالة</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider text-right" data-i18n="actions">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="pharmacist-inventory-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="pharmacist-section-prescriptions" class="hidden space-y-5">
+      <div><h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="verificationDesk">مكتب التحقق</h1><p class="text-sm text-slate-400 mt-1">التحقق من الوصفات الواردة</p></div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-3" id="pharmacist-verification-queue"></div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 h-fit space-y-4">
+          <h3 class="text-base font-black text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3" data-i18n="compliancePolicy">سياسة الامتثال</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed" data-i18n="allergyWarningPolicyDesc">لا يمكن صرف الأموكسيسيلين لمرضى حساسية البنسلين.</p>
+          <div class="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-xl p-4">
+            <p class="text-sm font-black text-amber-600 dark:text-amber-400 flex items-center gap-2 mb-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i><span data-i18n="allergyWarningPolicy">تحذير الحساسية</span></p>
+            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">تحقق من سجلات حساسية المريض قبل الصرف.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="pharmacist-section-logs" class="hidden space-y-5">
+      <div><h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="traceLogsTitle">سجلات الصرف</h1><p class="text-sm text-slate-400 mt-1" data-i18n="traceLogsDesc">مسار تدقيق تسليم الأدوية</p></div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-x-auto shadow-sm">
+        <table class="w-full min-w-[700px]">
+          <thead class="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="trackingId">معرف التتبع</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="patient">المريض</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="prescriber">الواصف</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="prescriptions">الدواء</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="dosageInstructions">الجرعة</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="timestamp">الوقت</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/30">
+              <td class="px-5 py-4 font-mono font-bold text-brand-500 text-sm" dir="ltr">LOG-10042</td>
+              <td class="px-5 py-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">محمد رياض</td>
+              <td class="px-5 py-4 text-slate-500 dark:text-slate-400 text-sm">د. كامل بن علي</td>
+              <td class="px-5 py-4 font-bold text-brand-600 dark:text-brand-300 text-sm">أموكسيسيلين 500 مجم</td>
+              <td class="px-5 py-4 text-slate-500 dark:text-slate-400 text-sm">كبسولة 3 مرات يومياً</td>
+              <td class="px-5 py-4 font-mono text-slate-400 text-xs" dir="ltr">09:15 AM</td>
+            </tr>
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/30">
+              <td class="px-5 py-4 font-mono font-bold text-brand-500 text-sm" dir="ltr">LOG-10039</td>
+              <td class="px-5 py-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">كريم بلعيد</td>
+              <td class="px-5 py-4 text-slate-500 dark:text-slate-400 text-sm">د. مريم طواتي</td>
+              <td class="px-5 py-4 font-bold text-brand-600 dark:text-brand-300 text-sm">سيرترالين 50 مجم</td>
+              <td class="px-5 py-4 text-slate-500 dark:text-slate-400 text-sm">قرص واحد يومياً</td>
+              <td class="px-5 py-4 font-mono text-slate-400 text-xs" dir="ltr">04:00 PM</td>
+            </tr>
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/30">
+              <td class="px-5 py-4 font-mono font-bold text-brand-500 text-sm" dir="ltr">LOG-10035</td>
+              <td class="px-5 py-4 font-semibold text-slate-800 dark:text-slate-200 text-sm">سفيان مزياني</td>
+              <td class="px-5 py-4 text-slate-500 dark:text-slate-400 text-sm">د. كامل بن علي</td>
+              <td class="px-5 py-4 font-bold text-brand-600 dark:text-brand-300 text-sm">إيبوبروفين 400 مجم</td>
+              <td class="px-5 py-4 text-slate-500 dark:text-slate-400 text-sm">قرص 3 مرات بعد الأكل</td>
+              <td class="px-5 py-4 font-mono text-slate-400 text-xs" dir="ltr">11:30 AM</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     D. ADMIN CONSOLE
+═══════════════════════════════════════════════ -->
+<div id="view-admin" class="hidden w-full min-h-[calc(100vh-64px)] flex flex-row overflow-y-auto">
+  <aside id="sidebar-admin" class="sidebar bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between shrink-0">
+    <div class="flex flex-col">
+      <div class="flex items-center justify-between px-4 pt-5 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-3 collapse-hide min-w-0">
+          <div class="h-9 w-9 rounded-xl bg-brand-500 flex items-center justify-center text-white font-extrabold text-xs shadow-md shadow-brand-500/20 shrink-0">AD</div>
+          <div class="min-w-0">
+            <div class="text-sm font-black text-slate-900 dark:text-white label-text">لوحة التحكم</div>
+            <div class="text-xs text-brand-500 font-semibold label-text" data-i18n="adminCommand">إدارة النظام</div>
+          </div>
+        </div>
+        <button onclick="toggleSidebar('admin')" class="h-8 w-8 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-950/30 transition shrink-0" id="toggle-admin">
+          <i data-lucide="panel-left-close" class="w-4 h-4" id="toggle-admin-icon"></i>
+        </button>
+      </div>
+      <nav class="p-3 space-y-1 mt-2">
+        <button onclick="switchAdminSection('emergency')" id="ad-nav-emergency"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition bg-brand-50 dark:bg-brand-950/30 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-900/50">
+          <i data-lucide="radio" class="w-5 h-5 text-brand-500 shrink-0"></i>
+          <span class="label-text" data-i18n="emergencyControlDesk">مكتب الطوارئ</span>
+          <span class="badge-pill ml-auto bg-rose-100 dark:bg-rose-950 text-rose-500 px-2 py-0.5 rounded-full text-[10px] font-black border border-rose-200 dark:border-rose-900 shrink-0 hidden" id="ad-sos-badge">0</span>
+        </button>
+        <button onclick="switchAdminSection('campaigns')" id="ad-nav-campaigns"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="megaphone" class="w-5 h-5 shrink-0"></i>
+          <span class="label-text" data-i18n="campaignBroadcasts">الحملات</span>
+        </button>
+        <button onclick="switchAdminSection('map')" id="ad-nav-map"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="map-pin" class="w-5 h-5 shrink-0"></i>
+          <span class="label-text" data-i18n="centersMap">خريطة المراكز</span>
+        </button>
+        <button onclick="switchAdminSection('infrastructure')" id="ad-nav-infrastructure"
+          class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="server" class="w-5 h-5 shrink-0"></i>
+          <span class="label-text" data-i18n="apiGatewayStatus">البنية التحتية</span>
+        </button>
+      </nav>
+    </div>
+    <div class="p-4 border-t border-slate-100 dark:border-slate-800 collapse-hide">
+      <div class="flex items-center gap-3">
+        <img class="h-9 w-9 rounded-full border-2 border-brand-200 dark:border-brand-800 object-cover shrink-0" src="https://randomuser.me/api/portraits/men/55.jpg" alt="Admin">
+        <div class="min-w-0 label-text">
+          <p class="text-sm font-extrabold text-slate-900 dark:text-white truncate">عمر بن شريف</p>
+          <p class="text-xs text-brand-500 font-semibold truncate">مدير النظام</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="flex-1 p-6 xl:p-8 bg-slate-50 dark:bg-slate-950 flex flex-col gap-8 overflow-y-auto min-w-0">
+
+    <!-- Section: Emergency -->
+    <div id="admin-section-emergency" class="space-y-5">
+      <div class="flex flex-wrap justify-between items-start gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="emergencyControlDesk">مكتب الطوارئ</h1>
+          <p class="text-sm text-slate-400 mt-1" data-i18n="emergencyControlDeskDesc">تتبع مباشر لحالات SOS النشطة</p>
+        </div>
+        <button onclick="triggerTestSOS()" class="inline-flex items-center gap-2 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 rounded-xl px-5 py-3 text-sm font-bold transition">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span data-i18n="simulateSosAlert">محاكاة SOS</span>
+        </button>
+      </div>
+
+      <!-- Ambulance & Resource Stats -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm card-lift">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="h-10 w-10 rounded-xl bg-rose-100 dark:bg-rose-950 flex items-center justify-center"><i data-lucide="ambulance" class="w-5 h-5 text-rose-600 dark:text-rose-400"></i></div>
+            <p class="text-xs font-black text-slate-500 uppercase tracking-wider">سيارات الإسعاف</p>
+          </div>
+          <p class="text-3xl font-black text-slate-800 dark:text-white">6</p>
+          <p class="text-xs text-emerald-500 font-semibold mt-1">4 جاهزة • 2 في مهمة</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm card-lift">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="h-10 w-10 rounded-xl bg-brand-100 dark:bg-brand-950 flex items-center justify-center"><i data-lucide="hospital" class="w-5 h-5 text-brand-600 dark:text-brand-400"></i></div>
+            <p class="text-xs font-black text-slate-500 uppercase tracking-wider">المراكز الصحية</p>
+          </div>
+          <p class="text-3xl font-black text-slate-800 dark:text-white">5</p>
+          <p class="text-xs text-brand-500 font-semibold mt-1">جميعها نشطة</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm card-lift">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="h-10 w-10 rounded-xl bg-amber-100 dark:bg-amber-950 flex items-center justify-center"><i data-lucide="users" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i></div>
+            <p class="text-xs font-black text-slate-500 uppercase tracking-wider">الطلاب النشطون</p>
+          </div>
+          <p class="text-3xl font-black text-slate-800 dark:text-white">1,247</p>
+          <p class="text-xs text-amber-500 font-semibold mt-1">مسجلون اليوم</p>
+        </div>
+        <div class="bg-rose-500 rounded-2xl p-5 shadow-glow-rose card-lift">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="h-10 w-10 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="alert-circle" class="w-5 h-5 text-white"></i></div>
+            <p class="text-xs font-black text-white/70 uppercase tracking-wider">طوارئ نشطة</p>
+          </div>
+          <p class="text-3xl font-black text-white" id="admin-active-sos-count">2</p>
+          <p class="text-xs text-white/70 font-semibold mt-1">حالة طوارئ</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-x-auto shadow-sm">
+        <table class="w-full min-w-[680px]">
+          <thead class="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="sosTicket">التذكرة</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="studentId">الطالب</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider">الوصف</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="gpsCoords">الموقع</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="timeOccurred">الوقت</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="dispatchStatus">الحالة</th>
+              <th class="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-wider text-right" data-i18n="actions">الإجراء</th>
+            </tr>
+          </thead>
+          <tbody id="admin-emergency-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section: Campaigns -->
+    <div id="admin-section-campaigns" class="hidden space-y-5 max-w-3xl">
+      <div><h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="campaignPublisher">ناشر الحملات</h1><p class="text-sm text-slate-400 mt-1" data-i18n="campaignPublisherDesc">بث حملات التوعية الصحية</p></div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <label class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="campaignTitle">عنوان الحملة</label>
+            <input type="text" id="campaign-title-input" placeholder="مثال: عيادة لقاحات الإنفلونزا المجانية" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-brand-500">
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="targetGroup">الفئة المستهدفة</label>
+            <select id="campaign-target-select" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-brand-500">
+              <option>جميع الطلاب</option>
+              <option>طلاب الدراسات الجامعية</option>
+              <option>سكان الأحياء الجامعية</option>
+            </select>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs font-black text-slate-400 uppercase tracking-wider" data-i18n="announcementContent">محتوى الإعلان</label>
+          <textarea id="campaign-content-input" rows="4" placeholder="اكتب تفاصيل رسالة البث..." class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:border-brand-500 leading-relaxed resize-none"></textarea>
+        </div>
+        <button onclick="publishCampaign()" class="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-sm px-6 py-3.5 rounded-xl transition shadow-lg shadow-brand-500/20">
+          <i data-lucide="megaphone" class="w-5 h-5"></i>
+          <span data-i18n="publishBroadcast">نشر الحملة</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Section: Centers Map -->
+    <div id="admin-section-map" class="hidden space-y-5">
+      <div><h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="centersMapTitle">خريطة مراكز الصحة الجامعية</h1><p class="text-sm text-slate-400 mt-1">مواقع المراكز الصحية الجامعية في الجزائر العاصمة</p></div>
+      <!-- Algiers Health Centers Map (SVG-based illustration) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm" style="min-height:420px;">
+          <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-black text-slate-700 dark:text-slate-300 flex items-center gap-2"><i data-lucide="map" class="w-4 h-4 text-brand-500"></i>الجزائر العاصمة — المراكز الصحية</h3>
+            <span class="text-xs text-brand-500 font-bold bg-brand-50 dark:bg-brand-950/30 px-3 py-1 rounded-full border border-brand-200 dark:border-brand-900">5 مراكز نشطة</span>
+          </div>
+          <!-- Stylized Algiers map using SVG -->
+          <div class="relative" style="height:370px;background:linear-gradient(135deg,#e8f4f8 0%,#d4e8f0 50%,#c8dfe8 100%);">
+            <svg viewBox="0 0 600 370" xmlns="http://www.w3.org/2000/svg" class="w-full h-full dark:opacity-80">
+              <!-- Sea (Mediterranean) -->
+              <rect x="0" y="0" width="600" height="80" fill="#60a5fa" opacity="0.3" rx="0"/>
+              <text x="300" y="45" text-anchor="middle" fill="#3b82f6" font-size="13" font-weight="bold" opacity="0.7">البحر الأبيض المتوسط</text>
+              <!-- Algiers coastline simplified -->
+              <path d="M0,80 Q100,60 200,70 Q280,65 350,75 Q420,68 500,72 Q560,70 600,75 L600,370 L0,370 Z" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+              <!-- Streets simplified -->
+              <line x1="0" y1="180" x2="600" y2="180" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6,4"/>
+              <line x1="0" y1="260" x2="600" y2="260" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6,4"/>
+              <line x1="150" y1="80" x2="150" y2="370" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6,4"/>
+              <line x1="320" y1="80" x2="320" y2="370" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6,4"/>
+              <line x1="480" y1="80" x2="480" y2="370" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6,4"/>
+              <!-- Boulevard labels -->
+              <text x="80" y="170" fill="#94a3b8" font-size="9" text-anchor="middle">شارع بن بولعيد</text>
+              <text x="80" y="252" fill="#94a3b8" font-size="9" text-anchor="middle">شارع ديدوش</text>
+
+              <!-- Center 1: Bab El Oued (red pin) -->
+              <circle cx="120" cy="140" r="18" fill="#ef4444" opacity="0.15"/>
+              <circle cx="120" cy="140" r="10" fill="#ef4444" stroke="white" stroke-width="2" class="cursor-pointer"/>
+              <text x="120" y="144" text-anchor="middle" fill="white" font-size="8" font-weight="bold">1</text>
+              <text x="120" y="165" text-anchor="middle" fill="#1e293b" font-size="8" font-weight="bold">مركز باب الوادي</text>
+
+              <!-- Center 2: Université Centrale -->
+              <circle cx="280" cy="120" r="18" fill="#3b82f6" opacity="0.15"/>
+              <circle cx="280" cy="120" r="10" fill="#3b82f6" stroke="white" stroke-width="2"/>
+              <text x="280" y="124" text-anchor="middle" fill="white" font-size="8" font-weight="bold">2</text>
+              <text x="280" y="145" text-anchor="middle" fill="#1e293b" font-size="8" font-weight="bold">مركز الجامعة المركزية</text>
+
+              <!-- Center 3: Ben Aknoun -->
+              <circle cx="90" cy="250" r="18" fill="#8b5cf6" opacity="0.15"/>
+              <circle cx="90" cy="250" r="10" fill="#8b5cf6" stroke="white" stroke-width="2"/>
+              <text x="90" y="254" text-anchor="middle" fill="white" font-size="8" font-weight="bold">3</text>
+              <text x="90" y="275" text-anchor="middle" fill="#1e293b" font-size="8" font-weight="bold">مركز بن عكنون</text>
+
+              <!-- Center 4: Kouba -->
+              <circle cx="430" cy="200" r="18" fill="#f59e0b" opacity="0.15"/>
+              <circle cx="430" cy="200" r="10" fill="#f59e0b" stroke="white" stroke-width="2"/>
+              <text x="430" y="204" text-anchor="middle" fill="white" font-size="8" font-weight="bold">4</text>
+              <text x="430" y="225" text-anchor="middle" fill="#1e293b" font-size="8" font-weight="bold">مركز القبة</text>
+
+              <!-- Center 5: Hussein Dey -->
+              <circle cx="510" cy="150" r="18" fill="#10b981" opacity="0.15"/>
+              <circle cx="510" cy="150" r="10" fill="#10b981" stroke="white" stroke-width="2"/>
+              <text x="510" y="154" text-anchor="middle" fill="white" font-size="8" font-weight="bold">5</text>
+              <text x="510" y="175" text-anchor="middle" fill="#1e293b" font-size="8" font-weight="bold">مركز حسين داي</text>
+
+              <!-- Ambulance icons -->
+              <rect x="195" y="300" width="30" height="18" rx="4" fill="#ef4444" opacity="0.8"/>
+              <text x="210" y="313" text-anchor="middle" fill="white" font-size="8">🚑</text>
+              <text x="210" y="330" text-anchor="middle" fill="#64748b" font-size="7">إسعاف 1</text>
+
+              <rect x="355" y="300" width="30" height="18" rx="4" fill="#ef4444" opacity="0.8"/>
+              <text x="370" y="313" text-anchor="middle" fill="white" font-size="8">🚑</text>
+              <text x="370" y="330" text-anchor="middle" fill="#64748b" font-size="7">إسعاف 2</text>
+
+              <!-- Legend -->
+              <rect x="430" y="300" width="160" height="60" rx="8" fill="white" opacity="0.9"/>
+              <circle cx="448" cy="316" r="5" fill="#ef4444"/>
+              <text x="458" y="320" fill="#475569" font-size="8">مركز صحي</text>
+              <rect x="443" y="328" width="10" height="6" rx="2" fill="#ef4444"/>
+              <text x="458" y="335" fill="#475569" font-size="8">سيارة إسعاف</text>
+              <circle cx="448" cy="348" r="5" fill="#10b981"/>
+              <text x="458" y="352" fill="#475569" font-size="8">نشط</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Centers List -->
+        <div class="space-y-3">
+          <h3 class="text-sm font-black text-slate-700 dark:text-slate-300">تفاصيل المراكز</h3>
+          <div class="space-y-2">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 card-lift">
+              <div class="flex items-start gap-3">
+                <div class="h-8 w-8 rounded-lg bg-rose-100 dark:bg-rose-950 flex items-center justify-center shrink-0"><span class="text-xs font-black text-rose-600">1</span></div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-800 dark:text-slate-100">مركز باب الوادي الصحي</p>
+                  <p class="text-xs text-slate-400 mt-0.5">شارع ديدوش مراد، باب الوادي</p>
+                  <div class="flex gap-2 mt-2">
+                    <span class="text-[10px] bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900 px-2 py-0.5 rounded-full font-bold">نشط</span>
+                    <span class="text-[10px] text-slate-400">3 أطباء • 420 طالب</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 card-lift">
+              <div class="flex items-start gap-3">
+                <div class="h-8 w-8 rounded-lg bg-brand-100 dark:bg-brand-950 flex items-center justify-center shrink-0"><span class="text-xs font-black text-brand-600">2</span></div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-800 dark:text-slate-100">مركز الجامعة المركزية</p>
+                  <p class="text-xs text-slate-400 mt-0.5">ساحة أودان، وسط الجزائر</p>
+                  <div class="flex gap-2 mt-2">
+                    <span class="text-[10px] bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900 px-2 py-0.5 rounded-full font-bold">نشط</span>
+                    <span class="text-[10px] text-slate-400">5 أطباء • 680 طالب</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 card-lift">
+              <div class="flex items-start gap-3">
+                <div class="h-8 w-8 rounded-lg bg-violet-100 dark:bg-violet-950 flex items-center justify-center shrink-0"><span class="text-xs font-black text-violet-600">3</span></div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-800 dark:text-slate-100">مركز بن عكنون</p>
+                  <p class="text-xs text-slate-400 mt-0.5">حي بن عكنون، بن عكنون</p>
+                  <div class="flex gap-2 mt-2">
+                    <span class="text-[10px] bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900 px-2 py-0.5 rounded-full font-bold">نشط</span>
+                    <span class="text-[10px] text-slate-400">4 أطباء • 520 طالب</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 card-lift">
+              <div class="flex items-start gap-3">
+                <div class="h-8 w-8 rounded-lg bg-amber-100 dark:bg-amber-950 flex items-center justify-center shrink-0"><span class="text-xs font-black text-amber-600">4</span></div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-800 dark:text-slate-100">مركز القبة</p>
+                  <p class="text-xs text-slate-400 mt-0.5">طريق القبة، الجزائر الشرقية</p>
+                  <div class="flex gap-2 mt-2">
+                    <span class="text-[10px] bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900 px-2 py-0.5 rounded-full font-bold">نشط</span>
+                    <span class="text-[10px] text-slate-400">3 أطباء • 390 طالب</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 card-lift">
+              <div class="flex items-start gap-3">
+                <div class="h-8 w-8 rounded-lg bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center shrink-0"><span class="text-xs font-black text-emerald-600">5</span></div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-800 dark:text-slate-100">مركز حسين داي</p>
+                  <p class="text-xs text-slate-400 mt-0.5">شارع التحرير، حسين داي</p>
+                  <div class="flex gap-2 mt-2">
+                    <span class="text-[10px] bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900 px-2 py-0.5 rounded-full font-bold">نشط</span>
+                    <span class="text-[10px] text-slate-400">2 طبيب • 237 طالب</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section: Infrastructure -->
+    <div id="admin-section-infrastructure" class="hidden space-y-6">
+      <div><h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="systemInfraTitle">حالة البنية التحتية</h1><p class="text-sm text-slate-400 mt-1" data-i18n="systemInfraDesc">صحة الاتصالات وزمن الاستجابة</p></div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex items-center gap-4 shadow-sm card-lift">
+          <div class="h-12 w-12 rounded-xl bg-emerald-100 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-900 flex items-center justify-center shrink-0"><i data-lucide="server" class="w-6 h-6 text-emerald-600 dark:text-emerald-400"></i></div>
+          <div><p class="text-sm font-black text-slate-800 dark:text-slate-100" data-i18n="backendApiGateway">API Gateway</p><p class="text-xs text-emerald-500 font-bold flex items-center gap-1.5 mt-1"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse inline-block"></span><span data-i18n="online">متصل</span></p></div>
+          <div class="ml-auto text-right"><p class="text-xs text-slate-400 font-mono">Ping</p><p class="text-lg font-black text-slate-800 dark:text-white" id="ping-api">11ms</p></div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex items-center gap-4 shadow-sm card-lift">
+          <div class="h-12 w-12 rounded-xl bg-brand-100 dark:bg-brand-950 border border-brand-200 dark:border-brand-900 flex items-center justify-center shrink-0"><i data-lucide="shield" class="w-6 h-6 text-brand-500"></i></div>
+          <div><p class="text-sm font-black text-slate-800 dark:text-slate-100" data-i18n="secureDocVault">مستودع المستندات</p><p class="text-xs text-brand-500 font-bold flex items-center gap-1.5 mt-1"><span class="h-1.5 w-1.5 rounded-full bg-brand-500 animate-pulse inline-block"></span><span data-i18n="hipaaVault">متوافق HIPAA</span></p></div>
+          <div class="ml-auto text-right"><p class="text-xs text-slate-400 font-mono">Ping</p><p class="text-lg font-black text-slate-800 dark:text-white" id="ping-vault">18ms</p></div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex items-center gap-4 shadow-sm card-lift">
+          <div class="h-12 w-12 rounded-xl bg-violet-100 dark:bg-violet-950 border border-violet-200 dark:border-violet-900 flex items-center justify-center shrink-0"><i data-lucide="network" class="w-6 h-6 text-violet-500"></i></div>
+          <div><p class="text-sm font-black text-slate-800 dark:text-slate-100" data-i18n="interGateway">البوابة المشتركة</p><p class="text-xs text-violet-500 font-bold flex items-center gap-1.5 mt-1"><span class="h-1.5 w-1.5 rounded-full bg-violet-500 animate-pulse inline-block"></span><span data-i18n="decentralizedVault">لا مركزي</span></p></div>
+          <div class="ml-auto text-right"><p class="text-xs text-slate-400 font-mono">Ping</p><p class="text-lg font-black text-slate-800 dark:text-white" id="ping-inter">27ms</p></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center shadow-sm"><p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">إصدار TLS</p><p class="text-xl font-black text-slate-800 dark:text-white">1.3</p><p class="text-xs text-emerald-500 font-semibold mt-1">مشفر</p></div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center shadow-sm"><p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">نسخ البيانات</p><p class="text-xl font-black text-slate-800 dark:text-white">2ms</p><p class="text-xs text-emerald-500 font-semibold mt-1">تأخير</p></div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-center shadow-sm"><p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">حمل المعالج</p><p class="text-xl font-black text-slate-800 dark:text-white">14.8%</p><p class="text-xs text-brand-500 font-semibold mt-1">طبيعي</p></div>
+        <div class="bg-brand-500 rounded-2xl p-5 text-center shadow-glow-blue"><p class="text-xs font-bold text-white/70 uppercase tracking-wider mb-1">المحرك</p><p class="text-xl font-black text-white">v4.2.1</p><p class="text-xs text-white/60 font-semibold mt-1">CampusCore</p></div>
+      </div>
+    </div>
+
+    <footer class="mt-auto pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+      <span data-i18n="adminFooter">محرك كامبوس كور v4.2.1 • TLS 1.3 مشفر</span>
+      <div class="flex gap-4">
+        <span data-i18n="dbReplication">نسخ البيانات: متزامن (2ms)</span>
+        <span data-i18n="clusterCpu">حمل المعالج: 14.8%</span>
+      </div>
+    </footer>
+  </main>
+</div>
+
+</main>
+
+<!-- ████████████████████████████████████
+     JAVASCRIPT ENGINE
+█████████████████████████████████████ -->
+<script>
+// ─── i18n ──────────────────────────────────────────────────────────────────
+const i18n = {
+  en: {
+    student:"Student",doctor:"Doctor Portal",pharmacist:"Pharmacist Portal",admin:"Admin Console",
+    welcome:"Hello, Mohammed Riadh",healthHub:"ALGIERS HEALTH HUB",wellnessWeek:"Mental Wellness Week",
+    wellnessDesc:"Free workshops and consultations at Algiers Central Union.",
+    heartRate:"Heart Rate",myBookings:"My Bookings",needHelp:"Need Immediate Medical Help?",
+    needHelpDesc:"Tapping SOS immediately dispatches emergency teams.",
+    tapSos:"SOS",requestBooking:"Request Appointment",requestBookingDesc:"Book your slot with the specialist.",
+    bookNow:"Book Now",appointment:"Appointment",viewAll:"View All",
+    normalVitals:"Normal",med:"Med",dispensed:"Dispensed",
+    home:"Home",bookings:"Bookings",records:"Records",profile:"Profile",
+    bookTitle:"Book Appointment",bookDesc:"Schedule in-person or digital session",
+    selectSpecialty:"Select Specialty",selectDate:"Select Date",
+    availableSlots:"Available Slots",confirmSlot:"CONFIRM SLOT",
+    healthRecords:"Digital Health Records",healthRecordsDesc:"Cryptographically signed vault",
+    healthProfile:"Health Profile",verified:"Verified",bloodType:"Blood Type",
+    allergies:"Allergies",prescriptions:"Prescriptions",refreshedLive:"Live",
+    studentCard:"Student Card",studentCardDesc:"Digital Identity & Insurance",
+    campusCard:"ALGIERS UNIVERSITY",cardSubtitle:"University Health Services",
+    tier1:"CNAS Student Coverage",hoverFlip:"Hover to Flip ↺",
+    emergencyContacts:"Emergency Contacts",insurancePolicy:"Insurance Policy",
+    notifications:"Notifications",noNotifications:"No notifications",
+    drPortal:"Doctor Portal",specialistWorkspace:"Specialist Workspace",
+    consultations:"Consultations",liveCall:"Live",
+    myScheduleTitle:"My Schedule",myScheduleDesc:"Your weekly work agenda",
+    scheduleManager:"Schedule Manager",loggedSpecialist:"Logged Specialist",
+    cardioDept:"Cardiology Dept.",teleDesk:"Teleconsultation Desk",
+    teleDesc:"Active WebRTC Secure Telemedicine Channel",webrtcConnected:"WebRTC CONNECTED",
+    standby:"Connected • Standby",endConsult:"End Call",startCall:"Open Channel",
+    allergyWarningPolicy:"Allergy Warning",compliancePolicy:"Compliance Policy",
+    allergyWarningPolicyDesc:"Students allergic to Penicillin cannot be dispensed Amoxicillin.",
+    medOrder:"Prescription Pad",medName:"Medication",dosageInstructions:"Dosage",
+    issueSendRx:"Issue & Send Prescription",incomingRequests:"Incoming Booking Requests",
+    noPendingRequests:"No pending requests.",availabilitySchedule:"Availability",
+    scheduleLoad:"Schedule Load",confirmedAptsToday:"Confirmed Today",
+    pharmacyHub:"Pharmacy Hub",inventoryStock:"Drug Inventory",
+    verificationDesk:"Verification Desk",traceabilityLogs:"Trace Logs",
+    medDetails:"Medication",category:"Category",currentStock:"Stock",
+    thresholdStatus:"Status",actions:"Actions",
+    traceLogsTitle:"Dispensation Logs",traceLogsDesc:"Audit trail",
+    trackingId:"Tracking ID",patient:"Patient",prescriber:"Prescriber",timestamp:"Time",
+    adminCommand:"System Control",emergencyControlDesk:"Emergency Control Desk",
+    emergencyControlDeskDesc:"Live SOS tracker",simulateSosAlert:"Simulate SOS Alert",
+    sosTicket:"Ticket",studentId:"Student",gpsCoords:"Location",timeOccurred:"Time",
+    dispatchStatus:"Status",campaignBroadcasts:"Campaigns",campaignPublisher:"Campaign Publisher",
+    campaignPublisherDesc:"Broadcast health initiatives campus-wide",
+    campaignTitle:"Campaign Title",targetGroup:"Target Group",announcementContent:"Content",
+    publishBroadcast:"PUBLISH BROADCAST",centersMap:"Centers Map",centersMapTitle:"Health Centers Map",
+    systemInfraTitle:"Infrastructure Status",systemInfraDesc:"Core connections health and latency",
+    backendApiGateway:"API Gateway",secureDocVault:"Document Vault",interGateway:"Inter-Institution",
+    online:"ONLINE",hipaaVault:"HIPAA COMPLIANT",decentralizedVault:"DECENTRALIZED",
+    adminFooter:"CampusCore Admin v4.2.1 • Encrypted TLS 1.3",
+    dbReplication:"DB Replication: Syncing (2ms)",clusterCpu:"CPU Load: 14.8%",
+    alertTitle:"Ambulance Dispatched!",alertDesc:"Ambulance en route. ETA: 5 mins.",
+    sosActive:"EMERGENCY SOS ACTIVE",cancelSos:"CANCEL EMERGENCY",
+    sosConfirmTitle:"Emergency Confirmation",sosConfirmDesc:"Please fill in the details",
+    firstName:"First Name",lastName:"Last Name",sosDescription:"Description",
+    location:"Location",sendSOS:"Send Emergency",cancel:"Cancel",
+    searchStudent:"Search Student",activeWebRTC:"Active WebRTC Channel",
+    overrideWarning:"Allergy Warning! Confirm override?",
+    dispensedSuccess:"Medication Dispensed",dispensedLogged:"Logged under ID",dismiss:"Dismiss",
+    dispenseLog:"Dispense & Log",infraControl:"Infrastructure Control",
+    confirmed:"Confirmed",pending:"Pending",approved:"Approved",declined:"Declined",
+    apiGatewayStatus:"Infrastructure"
+  },
+  ar: {
+    student:"الطالب",doctor:"بوابة الطبيب",pharmacist:"بوابة الصيدلي",admin:"لوحة التحكم",
+    welcome:"مرحباً، محمد رياض",healthHub:"المركز الصحي للجزائر",wellnessWeek:"أسبوع الصحة النفسية",
+    wellnessDesc:"انضم إلينا في ورشات العمل المجانية في الاتحاد المركزي بالجزائر.",
+    heartRate:"معدل القلب",myBookings:"حجوزاتي",needHelp:"هل تحتاج مساعدة طبية عاجلة؟",
+    needHelpDesc:"الضغط على SOS يرسل فرق الطوارئ فوراً.",
+    tapSos:"طوارئ",requestBooking:"طلب موعد",requestBookingDesc:"احجز موعدك مع الطبيب المختص.",
+    bookNow:"احجز الآن",appointment:"موعد",viewAll:"عرض الكل",
+    normalVitals:"طبيعي",med:"دواء",dispensed:"صُرف",
+    home:"الرئيسية",bookings:"الحجوزات",records:"السجلات",profile:"الملف",
+    bookTitle:"حجز موعد",bookDesc:"جدولة جلسة حضورية أو رقمية",
+    selectSpecialty:"اختر التخصص",selectDate:"اختر التاريخ",
+    availableSlots:"المواعيد المتاحة",confirmSlot:"تأكيد الموعد",
+    healthRecords:"السجلات الصحية",healthRecordsDesc:"خزنة صحية مشفرة",
+    healthProfile:"الملف الصحي",verified:"مُوثق",bloodType:"فصيلة الدم",
+    allergies:"الحساسية",prescriptions:"الوصفات",refreshedLive:"محدث",
+    studentCard:"بطاقة الطالب",studentCardDesc:"الهوية الرقمية والتأمين",
+    campusCard:"جامعة الجزائر",cardSubtitle:"الخدمات الصحية الجامعية",
+    tier1:"تغطية CNAS",hoverFlip:"مرر للقلب ↺",
+    emergencyContacts:"جهات الطوارئ",insurancePolicy:"التأمين",
+    notifications:"التنبيهات",noNotifications:"لا توجد تنبيهات",
+    drPortal:"بوابة الطبيب",specialistWorkspace:"مساحة الاختصاصي",
+    consultations:"الاستشارات",liveCall:"مباشر",
+    myScheduleTitle:"جدولي",myScheduleDesc:"أيام عمل الطبيب للأسبوع الجاري",
+    scheduleManager:"إدارة الجدول",loggedSpecialist:"الطبيب المسجل",
+    cardioDept:"قسم أمراض القلب",teleDesk:"مكتب الاستشارات",
+    teleDesc:"قناة طبية آمنة عبر WebRTC",webrtcConnected:"متصل WebRTC",
+    standby:"متصل • استعداد",endConsult:"إنهاء",startCall:"فتح قناة",
+    allergyWarningPolicy:"تحذير الحساسية",compliancePolicy:"سياسة الامتثال",
+    allergyWarningPolicyDesc:"لا يمكن صرف الأموكسيسيلين لمرضى حساسية البنسلين.",
+    medOrder:"وصفة طبية",medName:"الدواء",dosageInstructions:"الجرعة",
+    issueSendRx:"إصدار الوصفة",incomingRequests:"طلبات الحجز",
+    noPendingRequests:"لا توجد طلبات.",availabilitySchedule:"جدول التوافر",
+    scheduleLoad:"حمل الجدول",confirmedAptsToday:"مواعيد مؤكدة اليوم",
+    pharmacyHub:"بوابة الصرف",inventoryStock:"مخزون الأدوية",
+    verificationDesk:"مكتب التحقق",traceabilityLogs:"سجلات التتبع",
+    medDetails:"الدواء",category:"الفئة",currentStock:"المخزون",
+    thresholdStatus:"الحالة",actions:"الإجراءات",
+    traceLogsTitle:"سجلات الصرف",traceLogsDesc:"مسار تدقيق تسليم الأدوية",
+    trackingId:"معرف التتبع",patient:"المريض",prescriber:"الواصف",timestamp:"الوقت",
+    adminCommand:"إدارة النظام",emergencyControlDesk:"مكتب الطوارئ",
+    emergencyControlDeskDesc:"تتبع مباشر لحالات SOS",simulateSosAlert:"محاكاة SOS",
+    sosTicket:"التذكرة",studentId:"الطالب",gpsCoords:"الموقع",timeOccurred:"الوقت",
+    dispatchStatus:"الحالة",campaignBroadcasts:"الحملات",campaignPublisher:"ناشر الحملات",
+    campaignPublisherDesc:"بث حملات التوعية الصحية",
+    campaignTitle:"عنوان الحملة",targetGroup:"الفئة المستهدفة",announcementContent:"المحتوى",
+    publishBroadcast:"نشر الحملة",centersMap:"خريطة المراكز",centersMapTitle:"خريطة المراكز الصحية",
+    systemInfraTitle:"حالة البنية التحتية",systemInfraDesc:"صحة الاتصالات وزمن الاستجابة",
+    backendApiGateway:"بوابة API",secureDocVault:"مستودع المستندات",interGateway:"البوابة المشتركة",
+    online:"متصل",hipaaVault:"متوافق HIPAA",decentralizedVault:"لا مركزي",
+    adminFooter:"محرك كامبوس كور v4.2.1 • TLS 1.3 مشفر",
+    dbReplication:"نسخ البيانات: متزامن (2ms)",clusterCpu:"حمل المعالج: 14.8%",
+    alertTitle:"تم إرسال الإسعاف!",alertDesc:"الإسعاف في الطريق. الوصول: 5 دقائق.",
+    sosActive:"حالة طوارئ نشطة",cancelSos:"إلغاء الطوارئ",
+    sosConfirmTitle:"تأكيد طوارئ",sosConfirmDesc:"يرجى تعبئة البيانات التالية",
+    firstName:"الاسم",lastName:"اللقب",sosDescription:"وصف الحالة",
+    location:"الموقع",sendSOS:"إرسال الطوارئ",cancel:"إلغاء",
+    searchStudent:"ابحث عن طالب",activeWebRTC:"قناة WebRTC نشطة",
+    overrideWarning:"تحذير الحساسية! تأكيد؟",
+    dispensedSuccess:"تم الصرف",dispensedLogged:"سُجل تحت",dismiss:"إغلاق",
+    dispenseLog:"صرف وتسجيل",infraControl:"التحكم بالبنية التحتية",
+    confirmed:"مؤكد",pending:"انتظار",approved:"مقبول",declined:"مرفوض",
+    apiGatewayStatus:"البنية التحتية"
+  },
+  fr: {
+    student:"Étudiant",doctor:"Portail Médecin",pharmacist:"Portail Pharmacien",admin:"Console Admin",
+    welcome:"Bonjour, Mohammed Riadh",healthHub:"CENTRE DE SANTÉ ALGER",wellnessWeek:"Semaine du Bien-être",
+    wellnessDesc:"Ateliers gratuits à l'Union Centrale d'Alger.",
+    heartRate:"Rythme Cardiaque",myBookings:"Mes RDV",needHelp:"Besoin d'Aide Urgente ?",
+    needHelpDesc:"SOS alerte immédiatement les équipes d'urgence.",
+    tapSos:"SOS",requestBooking:"Prendre RDV",requestBookingDesc:"Réservez votre créneau.",
+    bookNow:"Réserver",appointment:"RDV",viewAll:"Voir tout",
+    normalVitals:"Normal",med:"Méd",dispensed:"Distribué",
+    home:"Accueil",bookings:"Rendez-vous",records:"Dossier",profile:"Profil",
+    bookTitle:"Prendre RDV",bookDesc:"Séance présentielle ou numérique",
+    selectSpecialty:"Choisir spécialité",selectDate:"Choisir date",
+    availableSlots:"Créneaux disponibles",confirmSlot:"CONFIRMER",
+    healthRecords:"Dossier Médical",healthRecordsDesc:"Coffre-fort médical chiffré",
+    healthProfile:"Profil santé",verified:"Vérifié",bloodType:"Groupe sanguin",
+    allergies:"Allergies",prescriptions:"Ordonnances",refreshedLive:"En direct",
+    studentCard:"Carte Étudiant",studentCardDesc:"Identité & Assurance",
+    campusCard:"UNIVERSITÉ D'ALGER",cardSubtitle:"Services de santé universitaires",
+    tier1:"Couverture CNAS",hoverFlip:"Survoler ↺",
+    emergencyContacts:"Contacts urgence",insurancePolicy:"Assurance",
+    notifications:"Notifications",noNotifications:"Aucune notification",
+    drPortal:"Portail Médecin",specialistWorkspace:"Espace spécialiste",
+    consultations:"Consultations",liveCall:"En direct",
+    myScheduleTitle:"Mon Planning",myScheduleDesc:"Planning hebdomadaire du médecin",
+    scheduleManager:"Gestion Planning",loggedSpecialist:"Spécialiste connecté",
+    cardioDept:"Cardiologie",teleDesk:"Bureau téléconsultation",
+    teleDesc:"Canal WebRTC sécurisé",webrtcConnected:"WebRTC CONNECTÉ",
+    standby:"Connecté • Standby",endConsult:"Terminer",startCall:"Ouvrir Canal",
+    allergyWarningPolicy:"Allergie",compliancePolicy:"Politique compliance",
+    allergyWarningPolicyDesc:"Allergie pénicilline: pas d'amoxicilline.",
+    medOrder:"Ordonnance",medName:"Médicament",dosageInstructions:"Posologie",
+    issueSendRx:"Émettre ordonnance",incomingRequests:"Demandes RDV",
+    noPendingRequests:"Aucune demande.",availabilitySchedule:"Disponibilités",
+    scheduleLoad:"Charge planning",confirmedAptsToday:"RDV confirmés",
+    pharmacyHub:"Pharmacie",inventoryStock:"Stock médicaments",
+    verificationDesk:"Vérification",traceabilityLogs:"Logs",
+    medDetails:"Médicament",category:"Catégorie",currentStock:"Stock",
+    thresholdStatus:"Statut",actions:"Actions",
+    traceLogsTitle:"Logs distribution",traceLogsDesc:"Audit remises",
+    trackingId:"ID suivi",patient:"Patient",prescriber:"Prescripteur",timestamp:"Heure",
+    adminCommand:"Administration",emergencyControlDesk:"Bureau urgences",
+    emergencyControlDeskDesc:"Tableau SOS en temps réel",simulateSosAlert:"Simuler SOS",
+    sosTicket:"Ticket",studentId:"Étudiant",gpsCoords:"Lieu",timeOccurred:"Heure",
+    dispatchStatus:"Statut",campaignBroadcasts:"Campagnes",campaignPublisher:"Éditeur campagnes",
+    campaignPublisherDesc:"Diffuser des campagnes de santé",
+    campaignTitle:"Titre campagne",targetGroup:"Groupe cible",announcementContent:"Contenu",
+    publishBroadcast:"PUBLIER",centersMap:"Carte centres",centersMapTitle:"Carte des centres",
+    systemInfraTitle:"Statut infrastructure",systemInfraDesc:"État des connexions",
+    backendApiGateway:"Passerelle API",secureDocVault:"Coffre documents",interGateway:"Inter-institutions",
+    online:"EN LIGNE",hipaaVault:"CONFORME HIPAA",decentralizedVault:"DÉCENTRALISÉ",
+    adminFooter:"CampusCore Admin v4.2.1 • TLS 1.3 chiffré",
+    dbReplication:"Réplication BD: Sync (2ms)",clusterCpu:"Charge CPU: 14.8%",
+    alertTitle:"Ambulance Dépêchée !",alertDesc:"Ambulance en route. ETA: 5 min.",
+    sosActive:"SOS ACTIF",cancelSos:"ANNULER",
+    sosConfirmTitle:"Confirmation urgence",sosConfirmDesc:"Veuillez remplir les détails",
+    firstName:"Prénom",lastName:"Nom",sosDescription:"Description",
+    location:"Localisation",sendSOS:"Envoyer urgence",cancel:"Annuler",
+    searchStudent:"Rechercher étudiant",activeWebRTC:"Canal WebRTC actif",
+    overrideWarning:"Allergie détectée! Confirmer?",
+    dispensedSuccess:"Médicament distribué",dispensedLogged:"Enregistré sous",dismiss:"Fermer",
+    dispenseLog:"Distribuer",infraControl:"Infrastructure",
+    confirmed:"Confirmé",pending:"En attente",approved:"Approuvé",declined:"Refusé",
+    apiGatewayStatus:"Infrastructure"
+  }
+};
+
+// ─── App State ─────────────────────────────────────────────────────────────
+const AppState = {
+  language:'ar', theme:'light', activeRole:'student',
+  studentActiveTab:'home', activeSpecialty:'علم النفس',
+  selectedDate:'غداً', selectedTime:'14:30',
+  pharmacistActiveSection:'inventory', adminActiveSection:'emergency',
+  doctorSection:'teleconsultation',
+  telehealthActive:false, studentActiveSOS:null,
+  sidebarStates:{doctor:'expanded',pharmacist:'expanded',admin:'expanded'},
+  appointments:[
+    {id:'APT-101',studentName:'سفيان مزياني',studentId:'STU-4821',specialty:'أمراض القلب',doctor:'د. كامل بن علي',date:'26 مايو',time:'10:30 ص',status:'قيد الانتظار'},
+    {id:'APT-102',studentName:'رياض بوعزة',studentId:'STU-1822',specialty:'علم النفس',doctor:'د. مريم طواتي',date:'27 مايو',time:'02:00 م',status:'قيد الانتظار'},
+    {id:'APT-103',studentName:'أمين سليماني',studentId:'STU-5503',specialty:'الأمراض الجلدية',doctor:'د. ياسين منصوري',date:'27 مايو',time:'11:00 ص',status:'قيد الانتظار'},
+    {id:'APT-104',studentName:'كريم بلعيد',studentId:'STU-9901',specialty:'أمراض القلب',doctor:'د. كامل بن علي',date:'28 مايو',time:'09:00 ص',status:'قيد الانتظار'},
+    {id:'APT-105',studentName:'نور الدين حمداني',studentId:'STU-3342',specialty:'علم النفس',doctor:'د. مريم طواتي',date:'26 مايو',time:'03:30 م',status:'مؤكد'},
+    {id:'APT-106',studentName:'محمد رياض',studentId:'STU-1024',specialty:'أمراض القلب',doctor:'د. كامل بن علي',date:'28 مايو',time:'02:00 م',status:'مؤكد'},
+    {id:'APT-107',studentName:'يوسف مباركي',studentId:'STU-7788',specialty:'الأمراض الجلدية',doctor:'د. ياسين منصوري',date:'29 مايو',time:'10:00 ص',status:'مؤكد'},
+  ],
+  sosAlerts:[
+    {id:'SOS-042',studentName:'أميرة بن سالم',studentId:'STU-3312',location:'مكتبة الحرم الجامعي',description:'إغماء مفاجئ',time:'08:23 ص',status:'تم الإرسال',logs:['تم إرسال الإسعاف']},
+    {id:'SOS-041',studentName:'كريم بلعيد',studentId:'STU-9901',location:'حرم جامعة الجزائر',description:'ألم في الصدر',time:'07:55 ص',status:'في الطريق',logs:['تم إرسال الإسعاف','الإسعاف في الطريق']}
+  ],
+  inventory:[
+    {id:'MED-001',name:'أموكسيسيلين 500 مجم',category:'مضاد حيوي',stock:120,unit:'كبسولة',minStock:30,status:'متوفر'},
+    {id:'MED-002',name:'باراسيتامول 500 مجم',category:'مسكن ألم',stock:38,unit:'قرص',minStock:50,status:'مخزون منخفض'},
+    {id:'MED-003',name:'سيتيريزين 10 مجم',category:'مضاد هيستامين',stock:80,unit:'قرص',minStock:20,status:'متوفر'},
+    {id:'MED-004',name:'EpiPen 0.3 مجم',category:'طوارئ',stock:12,unit:'حقنة',minStock:10,status:'متوفر'},
+    {id:'MED-005',name:'إيبوبروفين 400 مجم',category:'مضاد التهاب',stock:350,unit:'قرص',minStock:50,status:'متوفر'},
+    {id:'MED-006',name:'ميتفورمين 850 مجم',category:'مرض السكري',stock:65,unit:'قرص',minStock:25,status:'متوفر'},
+  ],
+  prescriptions:[
+    {id:'RX-901',studentName:'محمد رياض',studentId:'STU-1024',doctor:'د. كامل بن علي',meds:'أموكسيسيلين 500 مجم',dosage:'كبسولة واحدة 3 مرات يومياً لمدة 7 أيام',status:'بانتظار التحقق',date:'اليوم، 10:15 ص'},
+    {id:'RX-902',studentName:'كريم بلعيد',studentId:'STU-9901',doctor:'د. مريم طواتي',meds:'سيرترالين 50 مجم',dosage:'قرص واحد يومياً',status:'صُرف',date:'أمس، 4:00 م'},
+    {id:'RX-903',studentName:'محمد رياض',studentId:'STU-1024',doctor:'د. كامل بن علي',meds:'إيبوبروفين 400 مجم',dosage:'قرص بعد الأكل مرتين يومياً',status:'صُرف',date:'منذ أسبوع'},
+  ],
+  campaigns:[
+    {id:'CMP-201',title:'أسبوع الصحة النفسية',target:'جميع الطلاب',content:'ورشات مجانية في الاتحاد المركزي بالجزائر.',date:'الآن'}
+  ],
+  notifications:[
+    {id:'NTF-001',text:'موعدك مع د. كامل بن علي غداً في 02:00 م مؤكد.',date:'منذ ساعة',read:false},
+    {id:'NTF-002',text:'نتائج فحصك الدموي جاهزة للمراجعة.',date:'منذ 3 ساعات',read:false},
+    {id:'NTF-003',text:'مرحباً بك في كامبوس كور! أكمل ملفك الشخصي.',date:'منذ يوم',read:false},
+  ],
+  systemLogs:[],
+  selectedConsultPatient:{name:'محمد رياض',id:'STU-1024',avatar:'https://randomuser.me/api/portraits/men/32.jpg'}
+};
+
+const doctorsDb = {
+  'علم النفس':{name:'د. مريم طواتي',title:'أخصائية نفسية',center:'مركز الجزائر',availability:'متاح',avatar:'https://randomuser.me/api/portraits/women/44.jpg',rating:'★★★★★',reviews:'128'},
+  'أمراض القلب':{name:'د. كامل بن علي',title:'طبيب قلب',center:'مركز الجزائر',availability:'متاح',avatar:'https://randomuser.me/api/portraits/men/45.jpg',rating:'★★★★★',reviews:'214'},
+  'الأمراض الجلدية':{name:'د. ياسين منصوري',title:'طبيب جلدية',center:'مركز القبة',availability:'متاح',avatar:'https://randomuser.me/api/portraits/men/67.jpg',rating:'★★★★☆',reviews:'87'}
+};
+
+const studentsDb = [
+  {name:'محمد رياض',id:'STU-1024',avatar:'https://randomuser.me/api/portraits/men/32.jpg',specialty:'أمراض القلب'},
+  {name:'سفيان مزياني',id:'STU-4821',avatar:'https://randomuser.me/api/portraits/men/18.jpg',specialty:'أمراض القلب'},
+  {name:'رياض بوعزة',id:'STU-1822',avatar:'https://randomuser.me/api/portraits/men/29.jpg',specialty:'علم النفس'},
+  {name:'كريم بلعيد',id:'STU-9901',avatar:'https://randomuser.me/api/portraits/men/41.jpg',specialty:'أمراض القلب'},
+  {name:'أمين سليماني',id:'STU-5503',avatar:'https://randomuser.me/api/portraits/men/56.jpg',specialty:'الأمراض الجلدية'},
+  {name:'نور الدين حمداني',id:'STU-3342',avatar:'https://randomuser.me/api/portraits/men/73.jpg',specialty:'علم النفس'},
+  {name:'أميرة بن سالم',id:'STU-3312',avatar:'https://randomuser.me/api/portraits/women/22.jpg',specialty:'علم النفس'},
+  {name:'يوسف مباركي',id:'STU-7788',avatar:'https://randomuser.me/api/portraits/men/88.jpg',specialty:'الأمراض الجلدية'},
+];
+
+function t(key) {
+  return (i18n[AppState.language]||i18n.ar)[key] || i18n.ar[key] || i18n.en[key] || key;
+}
+
+// ─── Audio SOS ─────────────────────────────────────────────────────────────
+let audioCtx=null;
+function playSOSAlarm(){
+  try {
+    if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    let osc=audioCtx.createOscillator();
+    let gain=audioCtx.createGain();
+    osc.type='sawtooth'; gain.gain.setValueAtTime(0.015,audioCtx.currentTime);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start();
+    osc.frequency.setValueAtTime(450,audioCtx.currentTime);
+    let tog=false;
+    const si=setInterval(()=>{ osc.frequency.setValueAtTime(tog?450:750,audioCtx.currentTime); tog=!tog; },400);
+    window.activeSiren={osc,gain,interval:si};
+  } catch(e){}
+}
+function stopSOSAlarm(){
+  if(window.activeSiren){ try{window.activeSiren.osc.stop();clearInterval(window.activeSiren.interval);}catch(e){} window.activeSiren=null; }
+}
+
+// ─── Language ───────────────────────────────────────────────────────────────
+function setLanguage(lang){
+  AppState.language=lang;
+  const isRTL=lang==='ar';
+  document.documentElement.lang=lang;
+  document.documentElement.dir=isRTL?'rtl':'ltr';
+  document.body.dir=isRTL?'rtl':'ltr';
+  document.body.style.fontFamily=isRTL?"'Cairo',sans-serif":"'Inter',sans-serif";
+  const sel=document.getElementById('lang-select');
+  if(sel) sel.value=lang;
+  // Translate ALL i18n elements completely
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.getAttribute('data-i18n');
+    const val=(i18n[lang]||i18n.ar)[k];
+    if(val!==undefined) el.innerText=val;
+  });
+  // Fix toast container direction
+  const tc=document.getElementById('toast-container');
+  if(tc){ tc.classList.remove('right-6','left-6'); tc.classList.add(isRTL?'right-6':'left-6'); }
+  syncInterfaceData();
+  lucide.createIcons();
+  logEvent('Language: '+lang.toUpperCase(),'info');
+}
+
+// ─── Theme ──────────────────────────────────────────────────────────────────
+function toggleTheme(){
+  const dark=document.documentElement.classList.toggle('dark');
+  AppState.theme=dark?'dark':'light';
+  const btn=document.getElementById('btn-toggle-theme');
+  btn.innerHTML=dark?`<i data-lucide="sun" class="w-4 h-4"></i>`:`<i data-lucide="moon" class="w-4 h-4"></i>`;
+  lucide.createIcons();
+}
+
+// ─── Toast ──────────────────────────────────────────────────────────────────
+function triggerToast(title,msg,type='info'){
+  const c=document.getElementById('toast-container');
+  const toast=document.createElement('div');
+  const cols={success:'border-emerald-400',error:'border-rose-400',warning:'border-amber-400',info:'border-brand-400'};
+  const icons={success:'check-circle',error:'alert-octagon',warning:'alert-triangle',info:'bell'};
+  const iconCols={success:'text-emerald-500',error:'text-rose-500',warning:'text-amber-500',info:'text-brand-500'};
+  toast.className=`flex gap-3 items-start border p-4 rounded-2xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xl pointer-events-auto transition duration-300 opacity-0 translate-x-4 w-80 ${cols[type]||cols.info}`;
+  toast.innerHTML=`<i data-lucide="${icons[type]||'bell'}" class="w-5 h-5 shrink-0 mt-0.5 ${iconCols[type]||iconCols.info}"></i><div><h4 class="text-xs font-black uppercase tracking-wide">${title}</h4><p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">${msg}</p></div>`;
+  c.appendChild(toast); lucide.createIcons();
+  setTimeout(()=>{toast.classList.remove('opacity-0','translate-x-4');},50);
+  setTimeout(()=>{toast.classList.add('opacity-0','translate-x-4');setTimeout(()=>toast.remove(),300);},5000);
+}
+
+function logEvent(msg,type='info'){
+  const now=new Date(); const ts=now.toTimeString().split(' ')[0];
+  AppState.systemLogs.unshift({time:ts,message:msg});
+  const ticker=document.getElementById('shell-ticker');
+  if(!ticker) return;
+  const cols={success:'text-emerald-500',error:'text-rose-500',warning:'text-amber-500',info:'text-slate-500'};
+  ticker.innerHTML=`[${ts}] <span class="${cols[type]||cols.info}">${msg}</span>`;
+}
+
+// ─── Sidebar ────────────────────────────────────────────────────────────────
+function toggleSidebar(role){
+  const sb=document.getElementById(`sidebar-${role}`);
+  const icon=document.getElementById(`toggle-${role}-icon`);
+  const isCollapsed=sb.classList.contains('collapsed');
+  sb.classList.toggle('collapsed',!isCollapsed);
+  icon.setAttribute('data-lucide',isCollapsed?'panel-left-close':'panel-left-open');
+  lucide.createIcons();
+  AppState.sidebarStates[role]=isCollapsed?'expanded':'collapsed';
+}
+
+// ─── Role Router ─────────────────────────────────────────────────────────────
+function switchRole(role){
+  AppState.activeRole=role;
+  ['student','doctor','pharmacist','admin'].forEach(r=>{
+    document.getElementById(`view-${r}`).classList.add('hidden');
+    const btn=document.getElementById(`btn-role-${r}`);
+    btn.className='role-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+  });
+  document.getElementById(`view-${role}`).classList.remove('hidden');
+  const ab=document.getElementById(`btn-role-${role}`);
+  ab.className='role-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 bg-brand-500 text-white shadow-sm shadow-brand-500/20';
+  logEvent('Session: '+role.toUpperCase(),'info');
+  syncInterfaceData();
+}
+
+// ─── Student Tabs ────────────────────────────────────────────────────────────
+function switchStudentTab(tab){
+  AppState.studentActiveTab=tab;
+  ['home','bookings','records','profile'].forEach(tt=>{
+    document.getElementById(`student-tab-${tt}`).classList.add('hidden');
+    document.getElementById(`nav-student-${tt}`).className='flex flex-col items-center justify-center text-slate-400 transition gap-0.5';
+  });
+  document.getElementById(`student-tab-${tab}`).classList.remove('hidden');
+  document.getElementById(`nav-student-${tab}`).className='flex flex-col items-center justify-center text-brand-500 transition gap-0.5';
+  if(tab==='profile'){
+    document.getElementById('profile-nav-dot')?.classList.add('hidden');
+    document.getElementById('notification-dot')?.classList.add('hidden');
+  }
+  syncInterfaceData();
+}
+
+// ─── SOS Modal ────────────────────────────────────────────────────────────────
+function openSosModal(){
+  document.getElementById('sos-confirm-modal').classList.remove('hidden');
+}
+function closeSosModal(){
+  document.getElementById('sos-confirm-modal').classList.add('hidden');
+}
+function submitSOS(){
+  const fn=document.getElementById('sos-firstname').value||'محمد';
+  const ln=document.getElementById('sos-lastname').value||'رياض';
+  const desc=document.getElementById('sos-desc-input').value||'إغاثة طارئة';
+  const loc=document.getElementById('sos-location').value||'ساحة أودان';
+  closeSosModal();
+  const id='SOS-'+Math.floor(Math.random()*900+100);
+  const sos={id,studentName:`${fn} ${ln}`,studentId:'STU-1024',location:loc,description:desc,time:'الآن',status:'تم الإرسال',logs:['تم إرسال الإسعاف']};
+  AppState.studentActiveSOS=sos;
+  AppState.sosAlerts.unshift(sos);
+  playSOSAlarm();
+  document.getElementById('student-sos-status').innerText=t('alertTitle');
+  document.getElementById('student-sos-desc').innerHTML=`${t('alertDesc').replace('5','')} <span class="font-bold text-emerald-400">5 دقائق</span>`;
+  document.getElementById('sos-submitted-info').innerHTML=`<p>📍 ${loc}</p><p>👤 ${fn} ${ln} (STU-1024)</p><p>📝 ${desc}</p>`;
+  document.getElementById('student-sos-screen').classList.remove('hidden');
+  triggerToast(t('alertTitle'),t('alertDesc'),'error');
+  logEvent('حرج: تفعيل طوارئ STU-1024','error');
+  syncInterfaceData();
+}
+function cancelStudentSOS(){
+  stopSOSAlarm();
+  if(AppState.studentActiveSOS){
+    const a=AppState.sosAlerts.find(s=>s.id===AppState.studentActiveSOS.id);
+    if(a){a.status='محلول';a.logs.push('ألغاه الطالب');}
+  }
+  AppState.studentActiveSOS=null;
+  document.getElementById('student-sos-screen').classList.add('hidden');
+  triggerToast('تم حل الطارئ','تم أرشفة تذكرة الطوارئ.','info');
+  logEvent('تم حل حالة الطوارئ.','success');
+  syncInterfaceData();
+}
+
+// ─── Specialty / Doctor Card ─────────────────────────────────────────────────
+function selectSpecialty(spec){
+  AppState.activeSpecialty=spec;
+  const map={'علم النفس':'spec-psych','أمراض القلب':'spec-cardio','الأمراض الجلدية':'spec-derm'};
+  ['spec-psych','spec-cardio','spec-derm'].forEach(id=>{
+    document.getElementById(id).className='p-3 rounded-xl border text-center text-xs font-bold transition bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500';
+  });
+  document.getElementById(map[spec]).className='p-3 rounded-xl border text-center text-xs font-bold transition bg-brand-50 dark:bg-brand-950/30 border-brand-500 text-brand-600 dark:text-brand-300';
+  const doc=doctorsDb[spec];
+  if(doc){
+    document.getElementById('doctor-avatar').src=doc.avatar;
+    document.getElementById('doctor-name').innerText=doc.name;
+    document.getElementById('doctor-title').innerText=doc.title;
+    document.getElementById('doctor-availability').innerText=doc.availability||'متاح';
+    document.getElementById('doctor-center').innerText=doc.center||'مركز الجزائر';
+  }
+  lucide.createIcons();
+}
+
+function selectDate(date,btn){
+  AppState.selectedDate=date;
+  for(let b of btn.parentNode.children){
+    b.className='p-2 rounded-xl border text-center text-xs font-semibold transition bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300';
+  }
+  btn.className='p-2 rounded-xl border text-center text-xs font-semibold transition bg-brand-50 dark:bg-brand-950/30 border-brand-500 text-brand-600 dark:text-brand-300';
+}
+
+function selectTimeSlot(time,btn){
+  AppState.selectedTime=time;
+  for(let b of btn.parentNode.children){
+    b.className='py-2.5 rounded-xl border text-xs font-bold bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300';
+  }
+  btn.className='py-2.5 rounded-xl border text-xs font-bold bg-brand-500 border-brand-500 text-white shadow shadow-brand-500/20';
+}
+
+function confirmStudentBooking(){
+  const doc=doctorsDb[AppState.activeSpecialty];
+  const apt={id:'APT-'+Math.floor(Math.random()*800+100),studentName:'محمد رياض',studentId:'STU-1024',specialty:AppState.activeSpecialty,doctor:doc.name,date:AppState.selectedDate,time:AppState.selectedTime,status:'قيد الانتظار'};
+  AppState.appointments.unshift(apt);
+  const countEl=document.getElementById('student-bookings-count');
+  if(countEl) countEl.innerText=AppState.appointments.filter(a=>a.studentId==='STU-1024').length;
+  triggerToast('تم تقديم الحجز',`تم طلب موعد ${apt.specialty} في ${apt.date}.`,'success');
+  logEvent(`تم تقديم حجز: ${apt.specialty}`,'success');
+  syncInterfaceData();
+}
+
+// ─── Doctor Sections ─────────────────────────────────────────────────────────
+function switchDoctorSection(section){
+  AppState.doctorSection=section;
+  ['teleconsultation','mySchedule','schedule'].forEach(s=>{
+    const el=document.getElementById(`doctor-section-${s}`);
+    if(el) el.classList.add('hidden');
+    const btn=document.getElementById(`doc-nav-${s}`);
+    if(btn) btn.className='nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800';
+  });
+  const activeEl=document.getElementById(`doctor-section-${section}`);
+  if(activeEl) activeEl.classList.remove('hidden');
+  const activeBtn=document.getElementById(`doc-nav-${section}`);
+  if(activeBtn) activeBtn.className='nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition bg-brand-50 dark:bg-brand-950/30 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-900/50';
+  if(section==='mySchedule') renderAgenda();
+}
+
+// ─── Agenda ─────────────────────────────────────────────────────────────────
+function renderAgenda(){
+  const grid=document.getElementById('agenda-grid');
+  if(!grid) return;
+  const timeSlots=['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00'];
+  const agendaData={
+    '08:00':['','محمد رياض (قلب)','','','نور الدين (نفس)',''],
+    '09:00':['سفيان مزياني (قلب)','','كريم بلعيد (قلب)','','','أمين سليماني (جلدية)'],
+    '10:00':['','رياض بوعزة (نفس)','','يوسف مباركي (جلدية)','محمد رياض (قلب)',''],
+    '11:00':['كريم بلعيد (قلب)','','','','','سفيان مزياني (قلب)'],
+    '12:00':['استراحة','استراحة','استراحة','استراحة','استراحة','استراحة'],
+    '13:00':['','أميرة بن سالم (نفس)','','','',''],
+    '14:00':['محمد رياض (قلب)','','رياض بوعزة (نفس)','أمين سليماني (جلدية)','',''],
+    '15:00':['','نور الدين (نفس)','','','كريم بلعيد (قلب)','يوسف مباركي (جلدية)'],
+    '16:00':['سفيان مزياني (قلب)','','','','',''],
+  };
+  const colors=['bg-brand-100 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 border-brand-200','bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200','bg-violet-100 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border-violet-200','bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200','bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200'];
+  grid.innerHTML='';
+  timeSlots.forEach(time=>{
+    const row=document.createElement('div');
+    row.className='grid grid-cols-6';
+    const slots=agendaData[time]||['','','','','',''];
+    let html=`<div class="p-3 text-xs font-mono text-slate-400 border-r border-slate-100 dark:border-slate-800 flex items-center">${time}</div>`;
+    slots.forEach((slot,i)=>{
+      if(slot==='استراحة'){
+        html+=`<div class="p-2 border-l border-slate-100 dark:border-slate-800 flex items-center justify-center"><span class="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-full">استراحة</span></div>`;
+      } else if(slot){
+        const colorClass=colors[i%colors.length];
+        html+=`<div class="p-2 border-l border-slate-100 dark:border-slate-800"><div class="agenda-slot ${colorClass} border rounded-lg p-1.5 cursor-pointer"><p class="text-[10px] font-bold leading-tight">${slot}</p></div></div>`;
+      } else {
+        html+=`<div class="p-2 border-l border-slate-100 dark:border-slate-800 flex items-center justify-center"><div class="h-6 w-full rounded border border-dashed border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-300 text-[10px]">متاح</div></div>`;
+      }
+    });
+    row.innerHTML=html;
+    grid.appendChild(row);
+  });
+}
+
+// ─── Student Search (Doctor Portal) ────────────────────────────────────────
+function searchStudents(query){
+  const results=document.getElementById('student-search-results');
+  if(!results) return;
+  if(!query||query.length<1){results.innerHTML='';return;}
+  const filtered=studentsDb.filter(s=>s.name.includes(query)||s.id.toLowerCase().includes(query.toLowerCase()));
+  if(filtered.length===0){results.innerHTML=`<p class="text-xs text-slate-400 text-center py-2">لا توجد نتائج.</p>`;return;}
+  results.innerHTML='';
+  filtered.forEach(s=>{
+    const d=document.createElement('div');
+    d.className='flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-brand-500 hover:bg-brand-50 dark:hover:bg-brand-950/20 transition';
+    d.innerHTML=`
+      <img src="${s.avatar}" class="h-9 w-9 rounded-full border border-slate-200 dark:border-slate-800 object-cover" alt="">
+      <div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-800 dark:text-slate-100">${s.name}</p><p class="text-xs text-slate-400 font-mono">${s.id} • ${s.specialty}</p></div>
+      <button onclick="selectConsultPatient('${s.name}','${s.id}','${s.avatar}')" class="bg-brand-500 hover:bg-brand-600 text-white rounded-lg px-3 py-1.5 text-xs font-bold shadow shadow-brand-500/20 transition flex items-center gap-1 shrink-0">
+        <i data-lucide="video" class="w-3 h-3"></i>اتصال
+      </button>`;
+    results.appendChild(d);
+    lucide.createIcons();
+  });
+}
+
+function selectConsultPatient(name,id,avatar){
+  AppState.selectedConsultPatient={name,id,avatar};
+  document.getElementById('consult-patient-avatar').src=avatar;
+  document.getElementById('consult-patient-name').innerText=name;
+  document.getElementById('consult-overlay-name').innerText=`${name} (${id})`;
+  document.getElementById('student-search-results').innerHTML='';
+  document.getElementById('student-search-input').value='';
+  triggerToast('تم تحديد المريض',`الاتصال بـ ${name} جاهز.`,'info');
+  lucide.createIcons();
+}
+
+// ─── WebRTC Modal ────────────────────────────────────────────────────────────
+function openWebRTCModal(){
+  const p=AppState.selectedConsultPatient;
+  document.getElementById('webrtc-student-name').innerText=`${p.name} — ${p.id}`;
+  document.getElementById('webrtc-avatar').src=p.avatar;
+  document.getElementById('webrtc-name-display').innerText=p.name;
+  // Populate med select in modal
+  const sel=document.getElementById('webrtc-med-select');
+  if(sel){ sel.innerHTML=''; AppState.inventory.forEach(m=>{sel.innerHTML+=`<option value="${m.name}">${m.name}</option>`;}); }
+  document.getElementById('webrtc-modal').classList.remove('hidden');
+  renderWebRTCWave();
+}
+function closeWebRTC(){
+  document.getElementById('webrtc-modal').classList.add('hidden');
+}
+function renderWebRTCWave(){
+  const w=document.getElementById('webrtc-wave');
+  if(!w) return;
+  w.innerHTML='';
+  for(let i=0;i<12;i++){
+    const b=document.createElement('div');
+    b.className='w-1 bg-gradient-to-t from-brand-500 to-cyan-400 rounded-t';
+    b.style.height='4px';
+    w.appendChild(b);
+  }
+  setInterval(()=>{
+    const bars=w.getElementsByTagName('div');
+    for(let b of bars) b.style.height=Math.floor(Math.random()*28+4)+'px';
+  },100);
+}
+function issueWebRTCPrescription(){
+  const notes=document.getElementById('webrtc-notes').value;
+  const med=document.getElementById('webrtc-med-select').value;
+  const dosage=document.getElementById('webrtc-dosage').value;
+  if(!med||!dosage.trim()){triggerToast('تنبيه','يرجى تحديد الدواء والجرعة.','warning');return;}
+  const p=AppState.selectedConsultPatient;
+  const rx={id:'RX-'+Math.floor(Math.random()*900+100),studentName:p.name,studentId:p.id,doctor:'د. كامل بن علي',meds:med,dosage,status:'بانتظار التحقق',date:'الآن'};
+  AppState.prescriptions.unshift(rx);
+  closeWebRTC();
+  triggerToast(t('dispensedSuccess'),`${t('dispensedLogged')} ${rx.id}`,'success');
+  logEvent(`وصفة طبية صدرت لـ ${p.name}`,'success');
+  syncInterfaceData();
+}
+
+// ─── Telehealth Toggle ──────────────────────────────────────────────────────
+function toggleCallControl(type,btn){
+  btn.classList.toggle('bg-rose-100');
+  btn.classList.toggle('border-rose-300');
+}
+function toggleCallActive(){
+  AppState.telehealthActive=!AppState.telehealthActive;
+  const btn=document.getElementById('btn-call-active-text');
+  if(!AppState.telehealthActive){ btn.setAttribute('data-i18n','startCall'); btn.innerText=t('startCall'); triggerToast('انتهت المكالمة','تم إغلاق الجلسة.','info'); }
+  else { btn.setAttribute('data-i18n','endConsult'); btn.innerText=t('endConsult'); }
+}
+
+// ─── Doctor Schedule ────────────────────────────────────────────────────────
+function processBooking(id,action){
+  const apt=AppState.appointments.find(a=>a.id===id);
+  if(!apt) return;
+  apt.status=action==='approve'?'مؤكد':'مرفوض';
+  triggerToast(action==='approve'?'تم القبول':'تم الرفض',`${apt.studentName} — ${apt.specialty}`,'success');
+  logEvent(`حجز ${id}: ${apt.status}`,'success');
+  syncInterfaceData();
+}
+
+// ─── Pharmacist Sections ─────────────────────────────────────────────────────
+function switchPharmacistSection(sec){
+  ['inventory','prescriptions','logs'].forEach(s=>{
+    const el=document.getElementById(`pharmacist-section-${s}`);
+    if(el) el.classList.add('hidden');
+    const btn=document.getElementById(`ph-nav-${s}`);
+    if(btn) btn.className='nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800';
+  });
+  const el=document.getElementById(`pharmacist-section-${sec}`);
+  if(el) el.classList.remove('hidden');
+  const btn=document.getElementById(`ph-nav-${sec}`);
+  if(btn) btn.className='nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition bg-brand-50 dark:bg-brand-950/30 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-900/50';
+  AppState.pharmacistActiveSection=sec;
+}
+
+function adjustStock(id,delta){
+  const med=AppState.inventory.find(m=>m.id===id);
+  if(!med) return;
+  med.stock=Math.max(0,med.stock+delta);
+  med.status=med.stock<=med.minStock?'مخزون منخفض':'متوفر';
+  triggerToast('تم تحديث المخزون',`${med.name}: ${med.stock} ${med.unit}`,'info');
+  syncInterfaceData();
+}
+
+function dispenseMed(rxId){
+  const rx=AppState.prescriptions.find(p=>p.id===rxId);
+  if(!rx) return;
+  if(rx.studentName==='محمد رياض'&&rx.meds.includes('أموكسيسيلين')){
+    if(!confirm(t('overrideWarning'))) return;
+  }
+  rx.status='صُرف';
+  triggerToast(t('dispensedSuccess'),`${t('dispensedLogged')} ${rx.id}`,'success');
+  logEvent(`صُرف: ${rx.meds} لـ ${rx.studentName}`,'success');
+  syncInterfaceData();
+}
+
+// ─── Prescription ────────────────────────────────────────────────────────────
+function issueDoctorPrescription(){
+  const notes=document.getElementById('doctor-session-notes')?.value;
+  const med=document.getElementById('doctor-med-select')?.value;
+  const dosage=document.getElementById('doctor-dosage-textarea')?.value;
+  if(!med||!dosage?.trim()){triggerToast('تنبيه','يرجى تحديد الدواء والجرعة.','warning');return;}
+  const p=AppState.selectedConsultPatient;
+  const rx={id:'RX-'+Math.floor(Math.random()*900+100),studentName:p.name,studentId:p.id,doctor:'د. كامل بن علي',meds:med,dosage,status:'بانتظار التحقق',date:'الآن'};
+  AppState.prescriptions.unshift(rx);
+  triggerToast(t('issueSendRx'),`${med} — ${p.name}`,'success');
+  logEvent(`وصفة: ${med} لـ ${p.name}`,'success');
+  document.getElementById('doctor-session-notes').value='';
+  document.getElementById('doctor-dosage-textarea').value='';
+  syncInterfaceData();
+}
+
+// ─── Admin Sections ──────────────────────────────────────────────────────────
+function switchAdminSection(sec){
+  ['emergency','campaigns','map','infrastructure'].forEach(s=>{
+    const el=document.getElementById(`admin-section-${s}`);
+    if(el) el.classList.add('hidden');
+    const btn=document.getElementById(`ad-nav-${s}`);
+    if(btn) btn.className='nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800';
+  });
+  const el=document.getElementById(`admin-section-${sec}`);
+  if(el) el.classList.remove('hidden');
+  const btn=document.getElementById(`ad-nav-${sec}`);
+  if(btn) btn.className='nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold transition bg-brand-50 dark:bg-brand-950/30 text-brand-600 dark:text-brand-300 border border-brand-200 dark:border-brand-900/50';
+  AppState.adminActiveSection=sec;
+}
+
+function triggerTestSOS(){
+  const id='SOS-'+Math.floor(Math.random()*900+100);
+  const names=[
+    {name:'رياض بوعزة',id:'STU-1822',desc:'ألم حاد في البطن',loc:'مدرج كلية الطب'},
+    {name:'نور الدين حمداني',id:'STU-3342',desc:'صعوبة في التنفس',loc:'سكن حي النور'},
+    {name:'أمين سليماني',id:'STU-5503',desc:'سقوط من درج',loc:'مبنى الإدارة'},
+  ];
+  const s=names[Math.floor(Math.random()*names.length)];
+  AppState.sosAlerts.unshift({id,studentName:s.name,studentId:s.id,location:s.loc,description:s.desc,time:'الآن',status:'تم الإرسال',logs:['تم إرسال الإسعاف']});
+  triggerToast('طوارئ نشطة',`إشارة طوارئ من ${s.name}`,'error');
+  logEvent(`حرج: طوارئ من ${s.name}`,'error');
+  syncInterfaceData();
+}
+
+function updateSOSStatus(id){
+  const sos=AppState.sosAlerts.find(s=>s.id===id);
+  if(!sos) return;
+  if(sos.status==='تم الإرسال'){sos.status='في الطريق';triggerToast('تحديث الحالة','الإسعاف في الطريق.','info');logEvent(`طوارئ ${id}: في الطريق.`,'warning');}
+  else if(sos.status==='في الطريق'){sos.status='محلول';triggerToast('تم إغلاق الطوارئ','تم حل التذكرة.','success');logEvent(`تم حل طوارئ ${id}.`,'success');}
+  if(AppState.studentActiveSOS?.id===id){
+    AppState.studentActiveSOS.status=sos.status;
+    const ssEl=document.getElementById('student-sos-status');
+    if(ssEl) ssEl.innerText=sos.status;
+    if(sos.status==='في الطريق'){ const d=document.getElementById('student-sos-desc'); if(d) d.innerHTML='المسعفون <span class="font-bold text-amber-400">في الطريق</span>.'; }
+    else if(sos.status==='محلول'){ stopSOSAlarm(); AppState.studentActiveSOS=null; document.getElementById('student-sos-screen').classList.add('hidden'); }
+  }
+  syncInterfaceData();
+}
+
+function publishCampaign(){
+  const title=document.getElementById('campaign-title-input').value;
+  const target=document.getElementById('campaign-target-select').value;
+  const content=document.getElementById('campaign-content-input').value;
+  if(!title.trim()||!content.trim()){triggerToast('تنبيه','يرجى ملء العنوان والمحتوى.','error');return;}
+  AppState.campaigns.unshift({id:'CMP-'+Math.floor(Math.random()*800+100),title,target,content,date:'الآن'});
+  document.getElementById('student-camp-title').innerText=title;
+  document.getElementById('student-camp-content').innerText=content;
+  document.getElementById('student-camp-date').innerText='الآن';
+  AppState.notifications.unshift({id:'NTF-'+Math.floor(Math.random()*900+100),text:`نشرة جديدة: ${title}`,date:'الآن',read:false});
+  document.getElementById('profile-nav-dot')?.classList.remove('hidden');
+  document.getElementById('notification-dot')?.classList.remove('hidden');
+  const badge=document.getElementById('notif-bell-badge');
+  if(badge) badge.innerText=AppState.notifications.filter(n=>!n.read).length;
+  const pBadge=document.getElementById('notif-profile-dot');
+  if(pBadge) pBadge.innerText=AppState.notifications.filter(n=>!n.read).length;
+  showBroadcastBanner(title.toUpperCase());
+  document.getElementById('campaign-title-input').value='';
+  document.getElementById('campaign-content-input').value='';
+  triggerToast('تم الإرسال','تم إرسال الحملة إلى جميع الطلاب.','success');
+  logEvent(`بث المشرف: ${title}`,'success');
+  syncInterfaceData();
+}
+
+function showBroadcastBanner(msg){
+  const b=document.getElementById('system-broadcast-banner');
+  document.getElementById('broadcast-message').innerText=`إعلان صحي: ${msg}`;
+  b.classList.remove('hidden');
+}
+function hideBroadcastBanner(){
+  document.getElementById('system-broadcast-banner').classList.add('hidden');
+}
+
+// ─── Sync Engine ──────────────────────────────────────────────────────────────
+function syncInterfaceData(){
+  // Notification badges
+  const unread=AppState.notifications.filter(n=>!n.read).length;
+  const bell=document.getElementById('notif-bell-badge');
+  if(bell) bell.innerText=unread;
+  const pBadge=document.getElementById('notif-profile-dot');
+  if(pBadge) pBadge.innerText=unread;
+
+  // Admin SOS badge & count
+  const active=AppState.sosAlerts.filter(s=>s.status!=='محلول').length;
+  const adBadge=document.getElementById('ad-sos-badge');
+  if(adBadge){adBadge.innerText=active;adBadge.classList.toggle('hidden',active===0);}
+  const sosCount=document.getElementById('admin-active-sos-count');
+  if(sosCount) sosCount.innerText=active||2;
+
+  // Doctor pending badge
+  const pending=AppState.appointments.filter(a=>a.status==='قيد الانتظار');
+  const docBadge=document.getElementById('doc-pending-count-badge');
+  if(docBadge){docBadge.innerText=pending.length;docBadge.classList.toggle('hidden',pending.length===0);}
+  const confirmed=AppState.appointments.filter(a=>a.status==='مؤكد');
+  const cntEl=document.getElementById('doc-approved-schedule-count');
+  if(cntEl) cntEl.innerText=confirmed.length;
+
+  // Bookings count on student home
+  const myBookings=AppState.appointments.filter(a=>a.studentId==='STU-1024');
+  const bcEl=document.getElementById('student-bookings-count');
+  if(bcEl) bcEl.innerText=myBookings.length;
+
+  // Doctor booking queue
+  const docList=document.getElementById('doctor-booking-requests-list');
+  if(docList){
+    docList.innerHTML='';
+    if(pending.length===0){
+      docList.innerHTML=`<div class="flex items-center justify-center py-12 text-slate-400 text-sm">${t('noPendingRequests')}</div>`;
+    } else {
+      pending.forEach(apt=>{
+        const d=document.createElement('div');
+        d.className='bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex justify-between items-center gap-4';
+        const stu=studentsDb.find(s=>s.id===apt.studentId);
+        d.innerHTML=`
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${stu?stu.avatar:'https://randomuser.me/api/portraits/men/32.jpg'}" class="h-9 w-9 rounded-full border border-slate-200 dark:border-slate-800 object-cover shrink-0" alt="">
+            <div class="min-w-0">
+              <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">${apt.studentName}</h4>
+              <p class="text-xs text-slate-400 font-mono mt-0.5">${apt.studentId} • ${apt.specialty}</p>
+              <p class="text-xs text-brand-500 font-semibold mt-1 flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i>${apt.date} — ${apt.time}</p>
+            </div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="processBooking('${apt.id}','approve')" class="bg-brand-500 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-xs font-bold shadow shadow-brand-500/20">${t('approved')}</button>
+            <button onclick="processBooking('${apt.id}','reject')" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-400 rounded-lg px-4 py-2 text-xs font-bold">${t('declined')}</button>
+          </div>`;
+        docList.appendChild(d);
+      });
+    }
+    lucide.createIcons();
+  }
+
+  // Med select dropdown
+  const medSel=document.getElementById('doctor-med-select');
+  if(medSel){medSel.innerHTML='';AppState.inventory.forEach(m=>{medSel.innerHTML+=`<option value="${m.name}">${m.name} (${m.stock} ${m.unit})</option>`;});}
+
+  // Pharmacist inventory
+  const invTb=document.getElementById('pharmacist-inventory-tbody');
+  if(invTb){
+    invTb.innerHTML='';
+    AppState.inventory.forEach(med=>{
+      const low=med.stock<=med.minStock;
+      const tr=document.createElement('tr');
+      tr.className=`hover:bg-slate-50 dark:hover:bg-slate-900/30 ${low?'bg-rose-500/5':''}`;
+      tr.innerHTML=`
+        <td class="px-5 py-4"><p class="text-sm font-bold text-slate-800 dark:text-slate-100">${med.name}</p><p class="text-xs text-slate-400 font-mono">ID: ${med.id}</p></td>
+        <td class="px-5 py-4 text-sm text-slate-500 dark:text-slate-400">${med.category}</td>
+        <td class="px-5 py-4 font-mono font-bold text-base ${low?'text-rose-500':'text-slate-800 dark:text-slate-100'}">${med.stock} <span class="text-xs font-normal text-slate-400">${med.unit}</span></td>
+        <td class="px-5 py-4"><span class="inline-flex items-center gap-1.5 text-xs font-black uppercase px-3 py-1.5 rounded-full border ${low?'bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900 animate-pulse':'bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900'}"><span class="h-1.5 w-1.5 rounded-full ${low?'bg-rose-500':'bg-emerald-500'} inline-block"></span>${med.status}</span></td>
+        <td class="px-5 py-4 text-right"><div class="inline-flex gap-1.5"><button onclick="adjustStock('${med.id}',10)" class="bg-brand-50 dark:bg-brand-950/30 hover:bg-brand-100 border border-brand-200 dark:border-brand-900/50 text-brand-600 dark:text-brand-400 px-3 py-1.5 rounded-lg text-sm font-bold">+10</button><button onclick="adjustStock('${med.id}',-10)" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 px-3 py-1.5 rounded-lg text-sm font-bold">-10</button></div></td>`;
+      invTb.appendChild(tr);
+    });
+  }
+
+  // Pharmacist verification queue
+  const vQueue=document.getElementById('pharmacist-verification-queue');
+  const pendRx=AppState.prescriptions.filter(p=>p.status==='بانتظار التحقق');
+  const phBadge=document.getElementById('ph-prescriptions-badge');
+  if(phBadge) phBadge.innerText=pendRx.length;
+  if(vQueue){
+    vQueue.innerHTML='';
+    if(pendRx.length===0){
+      vQueue.innerHTML=`<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm">لا توجد وصفات بانتظار التحقق.</div>`;
+    } else {
+      pendRx.forEach(rx=>{
+        const d=document.createElement('div');
+        d.className='bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex justify-between items-center gap-4 shadow-sm';
+        d.innerHTML=`
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap"><h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">${rx.studentName}</h4><span class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-2 py-0.5 rounded">${rx.studentId}</span></div>
+            <p class="text-base font-extrabold text-brand-500">${rx.meds}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">${rx.dosage}</p>
+            <p class="text-xs text-slate-400 font-mono">${rx.doctor} • ${rx.date}</p>
+          </div>
+          <button onclick="dispenseMed('${rx.id}')" class="bg-brand-500 hover:bg-brand-600 text-white rounded-xl px-5 py-3 text-sm font-bold shadow shadow-brand-500/20 whitespace-nowrap shrink-0">${t('dispenseLog')}</button>`;
+        vQueue.appendChild(d);
+      });
+    }
+  }
+
+  // Admin SOS table
+  const sosTb=document.getElementById('admin-emergency-tbody');
+  if(sosTb){
+    sosTb.innerHTML='';
+    AppState.sosAlerts.forEach(sos=>{
+      const statusColors={
+        'تم الإرسال':'bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900 animate-pulse',
+        'في الطريق':'bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900',
+        'محلول':'bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800'
+      };
+      const tr=document.createElement('tr');
+      tr.className='border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900/30';
+      tr.innerHTML=`
+        <td class="px-5 py-4 font-mono font-bold text-rose-500 text-sm">${sos.id}</td>
+        <td class="px-5 py-4"><p class="text-sm font-bold text-slate-800 dark:text-slate-100">${sos.studentName}</p><p class="text-xs text-slate-400 font-mono">${sos.studentId}</p></td>
+        <td class="px-5 py-4 text-xs text-slate-500 dark:text-slate-400 max-w-[120px]">${sos.description||'—'}</td>
+        <td class="px-5 py-4 text-sm font-semibold text-slate-700 dark:text-slate-300">📍 ${sos.location}</td>
+        <td class="px-5 py-4 text-sm text-slate-500">${sos.time}</td>
+        <td class="px-5 py-4"><span class="inline-flex items-center gap-1.5 border text-xs font-black uppercase px-3 py-1.5 rounded-full ${statusColors[sos.status]||statusColors['محلول']}"><span class="h-1.5 w-1.5 rounded-full ${sos.status==='تم الإرسال'?'bg-rose-500':sos.status==='في الطريق'?'bg-amber-500':'bg-slate-400'} inline-block"></span>${sos.status}</span></td>
+        <td class="px-5 py-4 text-right">${sos.status!=='محلول'?`<button onclick="updateSOSStatus('${sos.id}')" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 px-4 py-2 rounded-lg text-xs font-bold">${sos.status==='تم الإرسال'?'في الطريق':'تم الحل'}</button>`:`<span class="text-xs text-slate-400 font-bold">مسجل</span>`}</td>`;
+      sosTb.appendChild(tr);
+    });
+  }
+
+  // Student prescriptions list
+  const rxList=document.getElementById('student-records-prescriptions-list');
+  if(rxList){
+    rxList.innerHTML='';
+    const myRx=AppState.prescriptions.filter(p=>p.studentId==='STU-1024');
+    myRx.forEach(rx=>{
+      const dispensed=rx.status==='صُرف';
+      const d=document.createElement('div');
+      d.className='bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm';
+      d.innerHTML=`
+        <div class="flex justify-between items-start gap-2 mb-2">
+          <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${rx.meds}</p>
+          <span class="text-[10px] font-black uppercase px-2 py-1 rounded-full border shrink-0 ${dispensed?'bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900':'bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900'}">${dispensed?'صُرف':'انتظار'}</span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">${rx.dosage}</p>
+        <div class="flex justify-between items-center text-xs font-mono text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <span>${rx.doctor} • ${rx.date}</span>
+          <span class="text-brand-500 font-bold">${rx.id}</span>
+        </div>`;
+      rxList.appendChild(d);
+    });
+  }
+
+  // Student notifications
+  const notifList=document.getElementById('student-notifications-list');
+  if(notifList){
+    notifList.innerHTML='';
+    if(AppState.notifications.length===0){
+      notifList.innerHTML=`<p class="text-center text-slate-400 text-xs py-4">${t('noNotifications')}</p>`;
+    } else {
+      AppState.notifications.forEach(n=>{
+        const d=document.createElement('div');
+        d.className='bg-brand-50 dark:bg-brand-950/20 border border-brand-200/50 dark:border-brand-900/40 p-3 rounded-xl flex items-start gap-2.5';
+        d.innerHTML=`<i data-lucide="bell" class="w-4 h-4 text-brand-500 shrink-0 mt-0.5"></i><div><p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">${n.text}</p><span class="text-[10px] text-slate-400 mt-1 block">${n.date}</span></div>`;
+        notifList.appendChild(d);
+      });
+    }
+  }
+
+  lucide.createIcons();
+}
+
+// ─── Audio Visualizer ─────────────────────────────────────────────────────────
+function renderCallVisualizer(){
+  const p=document.getElementById('audio-wave-visualizer');
+  if(!p) return;
+  p.innerHTML='';
+  for(let i=0;i<16;i++){
+    const b=document.createElement('div');
+    b.className='w-1 bg-gradient-to-t from-brand-500 to-cyan-400 rounded-t wave-bar';
+    b.style.height='4px';
+    p.appendChild(b);
+  }
+  setInterval(()=>{
+    const bars=p.getElementsByClassName('wave-bar');
+    for(let b of bars) b.style.height=(AppState.telehealthActive?Math.floor(Math.random()*30+4):4)+'px';
+  },80);
+}
+
+function startTelemetry(){
+  setInterval(()=>{
+    const a=document.getElementById('ping-api');
+    const v=document.getElementById('ping-vault');
+    const i=document.getElementById('ping-inter');
+    if(a) a.innerText=Math.floor(Math.random()*6+7)+'ms';
+    if(v) v.innerText=Math.floor(Math.random()*8+14)+'ms';
+    if(i) i.innerText=Math.floor(Math.random()*12+22)+'ms';
+  },2500);
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  setInterval(()=>{
+    const n=new Date();
+    const el=document.getElementById('phone-clock');
+    if(el) el.innerText=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+  },1000);
+  setLanguage('ar');
+  renderCallVisualizer();
+  startTelemetry();
+  logEvent('تم تشغيل منصة كامبوس كور.','success');
+});
+</script>
+</body>
+</html>
